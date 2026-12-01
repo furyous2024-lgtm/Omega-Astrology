@@ -116,15 +116,13 @@ if abs(julian_payload['ayanamsa'] - expected_julian) > 1e-12:
     raise SystemExit('Personalizado 5 did not use the entered Julian Date')
 
 iau_jd = service.swe.julday(2026, 12, 1, 22 / 60 + 58.326 / 3600)
-iau_expected = service.iau_real_constellations_ayanamsa(iau_jd)
-if abs(iau_expected - 29.060986) > 0.001:
-    raise SystemExit(f'Unexpected current IAU Aries-zero ayanamsa: {iau_expected}')
+iau_expected = 0.0
 iau_selected = service.resolve_ayanamsa(
     {'selectedAyanamsaSystem': service.IAU_REAL_CONSTELLATIONS_NAME},
     iau_jd,
 )
-if abs(iau_selected - iau_expected) > 1e-12:
-    raise SystemExit('IAU ayanamsa selection did not resolve to its computed value')
+if abs(iau_selected) > 1e-12:
+    raise SystemExit('IAU ayanamsa selection must resolve to Tropical 0°')
 iau_legacy = service.resolve_ayanamsa(
     {'selectedZodiacSystem': 'IAU Real Constellations'},
     iau_jd,
@@ -133,7 +131,7 @@ if abs(iau_legacy) > 1e-12:
     raise SystemExit('IAU constellation mode without a selected ayanamsa must default to Tropical')
 iau_values = service.current_ayanamsa_values(iau_jd)
 if abs(iau_values[service.IAU_REAL_CONSTELLATIONS_NAME] - iau_expected) > 1e-12:
-    raise SystemExit('Computed IAU ayanamsa is missing from returned option values')
+    raise SystemExit('IAU ayanamsa must remain Tropical 0° in returned option values')
 iau_payload = service.calculate_payload({
     'utcDate': '2026-12-01T00:22:58.326Z',
     'selectedZodiacSystem': 'IAU Real Constellations',
@@ -142,9 +140,9 @@ iau_payload = service.calculate_payload({
     'long': 0,
 })
 if abs(iau_payload['ayanamsa']) > 1e-12:
-    raise SystemExit('IAU constellation chart must use Tropical 0°, regardless of selected ayanamsa')
-if abs(iau_payload['ayanamsaValues'][service.IAU_REAL_CONSTELLATIONS_NAME] - iau_expected) > 1e-12:
-    raise SystemExit('IAU ayanamsa value is missing from returned option values')
+    raise SystemExit('IAU ayanamsa option must use Tropical 0°')
+if abs(iau_payload['ayanamsaValues'][service.IAU_REAL_CONSTELLATIONS_NAME]) > 1e-12:
+    raise SystemExit('IAU ayanamsa option must be returned as Tropical 0°')
 expected_iau_sun, _ = service.point(
     iau_payload['julianDay'],
     service.swe.SUN,
@@ -167,8 +165,8 @@ iau_lahiri_payload = service.calculate_payload({
     'lat': 0,
     'long': 0,
 })
-if abs(iau_tropical_payload['positions']['Sun']['position'] - iau_lahiri_payload['positions']['Sun']['position']) > 1e-12:
-    raise SystemExit('IAU constellation mode changed the Tropical Sun longitude for another selected ayanamsa')
+if abs(iau_tropical_payload['positions']['Sun']['position'] - iau_lahiri_payload['positions']['Sun']['position']) < 1e-12:
+    raise SystemExit('IAU constellation mode did not apply Lahiri ayanamsa')
 expected_tropical_sun, _ = service.point(
     iau_tropical_payload['julianDay'],
     service.swe.SUN,

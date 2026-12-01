@@ -254,9 +254,10 @@ MIDPOINT_LEGACY_NAMES = ('true sidereal-m midpoint',)
 CHIMENTI_LEGACY_NAMES = ('true sidereal-c chimenti',)
 KANATAS_LEGACY_NAMES = ('true sidereal-k kanatas',)
 
-def current_ayanamsa_values(now_jd=None):
+def current_ayanamsa_values(now_jd=None, req=None):
     if now_jd is None:
         now_jd = julday(datetime.datetime.now(datetime.timezone.utc))
+    req = req if isinstance(req, dict) else {}
     values = {'Tropical': 0.0}
 
     for key, (display_name, mode) in AYANAMSA_MODES.items():
@@ -271,12 +272,15 @@ def current_ayanamsa_values(now_jd=None):
     values[SHERATAN_NAME] = true_sidereal_custom_ayanamsa(now_jd, SHERATAN_J2000)
     values[MESARTHIM_NAME] = true_sidereal_custom_ayanamsa(now_jd, MESARTHIM_J2000)
     values[ASHWINI_NAME] = true_sidereal_custom_ayanamsa(now_jd, ASHWINI_J2000)
-    values[CUSTOM_AYANAMSA_1_NAME] = true_sidereal_custom_ayanamsa(now_jd, 0.0)
-    values[CUSTOM_AYANAMSA_2_NAME] = 0.0
-    values[CUSTOM_AYANAMSA_3_NAME] = 0.0
-    values[CUSTOM_AYANAMSA_4_NAME] = 0.0
-    values[CUSTOM_AYANAMSA_5_NAME] = julian_date_ayanamsa(now_jd, swe.julday(2000, 1, 1, 12.0))
-    values[IAU_REAL_CONSTELLATIONS_NAME] = iau_real_constellations_ayanamsa(now_jd)
+    values[CUSTOM_AYANAMSA_1_NAME] = true_sidereal_custom_ayanamsa(now_jd, parse_custom_ayanamsa(req))
+    values[CUSTOM_AYANAMSA_2_NAME] = parse_custom_ayanamsa(req)
+    values[CUSTOM_AYANAMSA_3_NAME] = parse_bounded_ayanamsa(req, ('customAyanamsaDegreesValue',))
+    values[CUSTOM_AYANAMSA_4_NAME] = parse_custom_ayanamsa_dms(req)
+    custom_julian_reference = req.get('customAyanamsaJulianDate')
+    if custom_julian_reference is None:
+        custom_julian_reference = swe.julday(2000, 1, 1, 12.0)
+    values[CUSTOM_AYANAMSA_5_NAME] = julian_date_ayanamsa(now_jd, custom_julian_reference)
+    values[IAU_REAL_CONSTELLATIONS_NAME] = 0.0
     return values
 
 def kepler_solve(M_rad, e):
@@ -488,8 +492,6 @@ def point_with_latitude(jd, body, ayan, flags=None):
 
 def resolve_ayanamsa(req, jd):
     zodiac = str(req.get('selectedZodiacSystem') or req.get('zodiacSystem') or 'Tropical').strip().lower()
-    if zodiac == 'iau real constellations':
-        return 0.0
     selected_ayanamsa = str(
         req.get('selectedAyanamsaSystem') or req.get('ayanamsaSystem') or ''
     ).strip(    )
@@ -527,7 +529,7 @@ def resolve_ayanamsa(req, jd):
         if ayanamsa_name == ASHWINI_NAME.lower():
             return true_sidereal_custom_ayanamsa(jd, ASHWINI_J2000)
         if ayanamsa_name == IAU_REAL_CONSTELLATIONS_KEY:
-            return iau_real_constellations_ayanamsa(jd)
+            return 0.0
         mode = AYANAMSA_MODES.get(ayanamsa_name)
         if mode is None:
             raise ValueError(f'Unsupported ayanamsa system: {selected_ayanamsa}')
@@ -535,6 +537,8 @@ def resolve_ayanamsa(req, jd):
         return signed_angle(swe.get_ayanamsa_ut(jd))
 
     # Older clients used the zodiac field for both wheel and ayanamsa selection.
+    if zodiac == IAU_REAL_CONSTELLATIONS_KEY:
+        return 0.0
     if zodiac == '13 equal':
         swe.set_sid_mode(swe.SIDM_GALCENT_0SAG)
         return signed_angle(swe.get_ayanamsa_ut(jd))
@@ -581,7 +585,7 @@ def calculate_payload(req):
         req.get('houseSystemCode') or house_codes.get(selected_house) or 'P'
     )[:1].encode('ascii', 'ignore') or b'P'
 
-    out = {"success": True, "engine": "Swiss Ephemeris / pyswisseph", "julianDay": jd, "ayanamsa": ayan, "ayanamsaValues": current_ayanamsa_values(jd), "positions": {}, "houseCusps": [], "fixedStars": [], "utcOffset": parse_float_field(req, ['utcOffset', 'utc'], default=0), "utcMode": str(req.get('utcMode') or 'manual').lower()}
+    out = {"success": True, "engine": "Swiss Ephemeris / pyswisseph", "julianDay": jd, "ayanamsa": ayan, "ayanamsaValues": current_ayanamsa_values(jd, req), "positions": {}, "houseCusps": [], "fixedStars": [], "utcOffset": parse_float_field(req, ['utcOffset', 'utc'], default=0), "utcMode": str(req.get('utcMode') or 'manual').lower()}
     if req.get('timezone'):
         out['timezone'] = req['timezone']
     selected_name = str(req.get('selectedAyanamsaSystem') or req.get('ayanamsaSystem') or '').strip()

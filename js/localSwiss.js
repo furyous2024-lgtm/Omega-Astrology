@@ -505,13 +505,11 @@ export async function prepareSwissRequest(request, form = null) {
     natal.zodiacSystem ||
     "Tropical";
   payload.selectedAyanamsaSystem =
-    isIauConstellationSystem(payload.selectedZodiacSystem)
-      ? "Tropical"
-      : payload.selectedAyanamsaSystem ||
-        payload.ayanamsaSystem ||
-        ayanamsaSelect?.value ||
-        natal.ayanamsaSystem ||
-        "Tropical";
+    payload.selectedAyanamsaSystem ||
+    payload.ayanamsaSystem ||
+    ayanamsaSelect?.value ||
+    natal.ayanamsaSystem ||
+    "Tropical";
   payload.customAyanamsaValue =
     Number(payload.customAyanamsaValue ??
       document.getElementById("customAyanamsaValue")?.value ??
@@ -928,15 +926,18 @@ async function chartDataFromSwiss(result, request, labelRequest) {
     const ayanamsaValues = result.ayanamsaValues || {};
     for (const option of ayanamsaSelect.options) {
       option.dataset.baseLabel ||= option.textContent;
+      const ayanamsaValueAliases = {
+        "Sheratan — Beta Arietis": "Sheratan",
+        "Mesarthim — Gamma Arietis": "Mesarthim",
+        "Ashwini / Beta Arietis a 0°": "Ashwini / Beta Arietis a 0°",
+      };
+      const mapKey = ayanamsaValueAliases[option.value] || option.value;
       const isRequestedSystem = option.value === request.selectedAyanamsaSystem;
       const isCustomSystem =
         /^Ayanamsa Personalizado(?: \d+)?$/.test(option.value) ||
         ["Ayanamsa J2000", "Ayanamsa Fixo", "Ayanamsa Livre", "Ayanamsa GMS", "Ayanamsa Juliana"].includes(option.value);
-      const rawValue = isRequestedSystem
-        ? result.ayanamsa
-        : isCustomSystem
-          ? null
-          : ayanamsaValues[option.value];
+      const rawValue = ayanamsaValues[mapKey] ??
+        (isRequestedSystem && isCustomSystem ? result.ayanamsa : null);
       const value = rawValue == null ? NaN : Number(rawValue);
       const roundedValue = Number.isFinite(value) ? Number(value.toFixed(10)) : NaN;
       const displayValue = Object.is(roundedValue, -0) ? 0 : roundedValue;
