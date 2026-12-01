@@ -162,5 +162,14 @@ iau_lahiri_payload = service.calculate_payload({
 })
 if abs(iau_tropical_payload['positions']['Sun']['position'] - iau_lahiri_payload['positions']['Sun']['position']) < 1:
     raise SystemExit('Changing ayanamsa in IAU constellation mode did not change the Sun longitude')
+expected_tropical_sun, _ = service.point(
+    iau_tropical_payload['julianDay'],
+    service.swe.SUN,
+    0.0,
+)
+if abs(iau_tropical_payload['ayanamsa']) > 1e-12:
+    raise SystemExit('IAU constellation mode did not use a zero-degree Tropical ayanamsa by default')
+if abs(iau_tropical_payload['positions']['Sun']['position'] - expected_tropical_sun) > 1e-12:
+    raise SystemExit('IAU constellation mode did not return the unshifted Tropical Sun longitude')
 
 print('Custom, default Tropical, and changeable IAU constellation ayanamsas passed.')

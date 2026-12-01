@@ -298,6 +298,7 @@ runInNewContext(
   },
 );
 settingsListeners.DOMContentLoaded();
+ayanamsaSettingsSelect.value = "Lahiri";
 zodiacSettingsSelect.value = "IAU Real Constellations";
 zodiacChangeHandlers.change();
 assert.equal(ayanamsaSettingsSelect.value, "Tropical");
@@ -307,7 +308,14 @@ zodiacSettingsSelect.value = "Tropical";
 zodiacChangeHandlers.change();
 zodiacSettingsSelect.value = "IAU Real Constellations";
 zodiacChangeHandlers.change();
-assert.equal(ayanamsaSettingsSelect.value, "Lahiri");
-ayanamsaSettingsSelect.value = "Tropical";
 assert.equal(ayanamsaSettingsSelect.value, "Tropical");
+ayanamsaSelect.value = ayanamsaSettingsSelect.value;
+const defaultIauChart = await requestSwissChart({
+  ...iauChartRequest,
+  selectedAyanamsaSystem: ayanamsaSelect.value,
+});
+const defaultIauSun = defaultIauChart.find((item) => item.name === "Sun");
+assert.equal(defaultIauChart[0].ayanamsaSystem, "Tropical");
+assert.ok(Math.abs(defaultIauSun.position - 248.8) < 1e-10);
+assert.ok(Math.abs(defaultIauSun.tropical - 248.8) < 1e-10);
 console.log("Ayanamsa labels use the selected date's values without stale responses.");
