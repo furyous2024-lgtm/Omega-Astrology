@@ -105,6 +105,36 @@
     return "";
   }
 
+  function normalizeChartInput(chartInput) {
+    if (!chartInput || typeof chartInput !== "object") {
+      throw new Error("Calcule o mapa natal antes de salvar.");
+    }
+    const utcValue = chartInput.utc == null ? chartInput.utcOffset : chartInput.utc;
+    const utc = Number(utcValue == null ? 0 : utcValue);
+    if (String(utcValue == null ? "0" : utcValue).trim() === "" ||
+        !Number.isFinite(utc) || utc < -14 || utc > 14) {
+      throw new Error("Manual UTC offset must be between -14 and +14 hours.");
+    }
+    const chart = {
+      name: cleanText(chartInput.name),
+      year: chartInput.year == null ? "" : chartInput.year,
+      month: chartInput.month == null ? "" : chartInput.month,
+      day: chartInput.day == null ? "" : chartInput.day,
+      hour: chartInput.hour == null ? "" : chartInput.hour,
+      minute: chartInput.minute == null ? "0" : chartInput.minute,
+      lat: chartInput.lat ?? chartInput.latitude ?? null,
+      long: chartInput.long ?? chartInput.lon ?? chartInput.lng ?? chartInput.longitude ?? null,
+      utc,
+      utcMode: chartInput.utcMode === "auto" ? "auto" : "manual",
+      ...(cleanText(chartInput.timezone) ? { timezone: cleanText(chartInput.timezone) } : {}),
+      location: cleanText(chartInput.location)
+    };
+    if (!chart.year || !chart.month || !chart.day || chart.hour === "" || chart.minute === "") {
+      throw new Error("Os dados de nascimento estão incompletos. Calcule o mapa e tente salvar novamente.");
+    }
+    return chart;
+  }
+
   function toChart(doc) {
     const data = doc.data() || {};
     return {
@@ -151,32 +181,7 @@
   }
 
   async function save(chartInput) {
-    if (!chartInput || typeof chartInput !== "object") {
-      throw new Error("Calcule o mapa natal antes de salvar.");
-    }
-    const utcValue = chartInput.utc == null ? chartInput.utcOffset : chartInput.utc;
-    const utc = Number(utcValue == null ? 0 : utcValue);
-    if (String(utcValue == null ? "0" : utcValue).trim() === "" ||
-        !Number.isFinite(utc) || utc < -14 || utc > 14) {
-      throw new Error("Manual UTC offset must be between -14 and +14 hours.");
-    }
-    const chart = {
-      name: cleanText(chartInput.name),
-      year: chartInput.year == null ? "" : chartInput.year,
-      month: chartInput.month == null ? "" : chartInput.month,
-      day: chartInput.day == null ? "" : chartInput.day,
-      hour: chartInput.hour == null ? "" : chartInput.hour,
-      minute: chartInput.minute == null ? "0" : chartInput.minute,
-      lat: chartInput.lat == null ? null : chartInput.lat,
-      long: chartInput.long == null ? null : chartInput.long,
-      utc,
-      utcMode: chartInput.utcMode === "auto" ? "auto" : "manual",
-      ...(cleanText(chartInput.timezone) ? { timezone: cleanText(chartInput.timezone) } : {}),
-      location: cleanText(chartInput.location)
-    };
-    if (!chart.year || !chart.month || !chart.day || chart.hour === "" || chart.minute === "") {
-      throw new Error("Os dados de nascimento estão incompletos. Calcule o mapa e tente salvar novamente.");
-    }
+    const chart = normalizeChartInput(chartInput);
 
     const { firebase, user, collection } = await (async () => {
       const result = await collectionForUser();
@@ -207,6 +212,57 @@
       updatedAt: timestamp
     });
     return { success: true, recentCharts: await list() };
+  }
+
+  async function importCharts(charts) {
+    if (!Array.isArray(charts)) {
+      throw new Error("O arquivo não contém uma lista válida de mapas.");
+    }
+
+    const { firebase, user, collection } = await (async () => {
+      const result = await collectionForUser();
+      return { firebase: services().firebase, user: result.user, collection: result.collection };
+    })();
+    const currentCharts = await readAll();
+    const existingKeys = new Set(currentCharts.map(chartKey));
+    const additions = [];
+
+    for (const raw of charts) {
+      const chart = normalizeChartInput(raw);
+      const key = chartKey(chart);
+      if (existingKeys.has(key)) continue;
+      if (currentCharts.length + additions.length >= MAX_CHARTS) {
+        throw new Error("Chart limit reached. Maximum allowed charts is 5000.");
+      }
+      existingKeys.add(key);
+      additions.push({ chart, key });
+    }
+
+    let imported = 0;
+    try {
+      for (let offset = 0; offset < additions.length; offset += 400) {
+        const batch = firebase.firestore().batch();
+        additions.slice(offset, offset + 400).forEach(({ chart, key }) => {
+          const ref = collection.doc();
+          const timestamp = firebase.firestore.FieldValue.serverTimestamp();
+          batch.set(ref, {
+            ...chart,
+            uid: user.uid,
+            chartKey: key,
+            schemaVersion: 1,
+            createdAt: timestamp,
+            updatedAt: timestamp
+          });
+        });
+        await batch.commit();
+        imported += Math.min(400, additions.length - offset);
+      }
+    } catch (error) {
+      error.imported = imported;
+      throw error;
+    }
+
+    return { success: true, imported, recentCharts: await readAll() };
   }
 
   async function touch(id) {
@@ -441,6 +497,7 @@
   window.TrueSkyFirebaseCharts = Object.freeze({
     list,
     save,
+    importCharts,
     touch,
     remove,
     attachUI,

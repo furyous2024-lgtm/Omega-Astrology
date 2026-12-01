@@ -7,7 +7,11 @@ globalThis.document = {
 };
 globalThis.window = {};
 
-const { prepareSwissRequest, requestSwissReturnDate } = await import("./js/localSwiss.js");
+const {
+  prepareSwissRequest,
+  requestSwissChart,
+  requestSwissReturnDate,
+} = await import("./js/localSwiss.js");
 const fields = {
   location: { value: "-23.5505, -46.6333" },
   lat: { value: "-23.5505", dataset: { manual: "true" } },
@@ -80,6 +84,90 @@ assert.equal(
   "UTC automatic: UTC−04:00 (America/New_York)",
 );
 fields.autoUtc.checked = false;
+
+globalThis.fetch = (_url, options = {}) =>
+  new Promise((_resolve, reject) => {
+    options.signal?.addEventListener("abort", () => {
+      reject(new DOMException("Aborted", "AbortError"));
+    }, { once: true });
+  });
+const cityLookupStarted = Date.now();
+const coordinatesAfterCityTimeout = await Promise.race([
+  prepareSwissRequest({
+    location: fields.location.value,
+    lat: -23.5505,
+    long: -46.6333,
+    utcOffset: -3.5,
+    utcMode: "manual",
+  }, form),
+  new Promise((_resolve, reject) =>
+    setTimeout(() => reject(new Error("City lookup did not time out.")), 7000),
+  ),
+]);
+assert.equal(coordinatesAfterCityTimeout.lat, -23.5505);
+assert.ok(Date.now() - cityLookupStarted < 7000);
+
+const chartObjects = [
+  "Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn",
+  "Uranus", "Neptune", "Pluto", "Chiron", "Ceres", "Pallas", "Juno",
+  "Vesta", "North Node", "South Node", "Lilith", "Priapus",
+  "Ascendant Symbol", "Midheaven", "Descendant", "Imum Coeli", "Vertex",
+  "Anti-Vertex", "Part of Fortune", "Part of Spirit", "Galactic Center",
+];
+const swissResponse = {
+  success: true,
+  julianDay: 2451545,
+  ayanamsa: 0,
+  positions: Object.fromEntries(
+    chartObjects.map((name, index) => [
+      name,
+      { position: index * 10, speed: 0, eclipticLatitude: 0 },
+    ]),
+  ),
+  houseCusps: Array.from({ length: 12 }, (_, index) => ({
+    house: index + 1,
+    position: index * 30,
+  })),
+  fixedStars: [],
+  utcOffset: -3.5,
+  utcMode: "manual",
+};
+let swissRequestCount = 0;
+globalThis.fetch = async (url) => {
+  if (url === "/data/cities.json") {
+    return { ok: true, status: 200, async json() { return []; } };
+  }
+  if (String(url).includes("/api/swiss-ephemeris")) {
+    swissRequestCount += 1;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    return {
+      ok: true,
+      status: 200,
+      async text() { return JSON.stringify(swissResponse); },
+    };
+  }
+  throw new Error(`Unexpected request: ${url}`);
+};
+const chartRequest = {
+  name: "Shared request test",
+  day: 1,
+  month: "January",
+  year: 2000,
+  hour: 12,
+  minute: 0,
+  location: fields.location.value,
+  lat: -23.5505,
+  long: -46.6333,
+  utcOffset: -3.5,
+  utcMode: "manual",
+  selectedCoordinateSystem: "Geocentric",
+};
+const [natalChart, compositeBlankChart] = await Promise.all([
+  requestSwissChart({ ...chartRequest, form: "natal" }, form),
+  requestSwissChart({ ...chartRequest, form: "compositeBlank" }, form),
+]);
+assert.equal(swissRequestCount, 1);
+assert.equal(natalChart.length, compositeBlankChart.length);
 
 const savedDocuments = [];
 const birthCharts = {

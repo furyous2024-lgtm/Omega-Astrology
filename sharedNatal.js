@@ -4,6 +4,10 @@
 import { isSafariMode, openSafariPrintView } from "./js/safariPrintView.js";
 import { requestSwissChart } from "./js/localSwiss.js";
 
+const submitEventTokens = new WeakMap();
+const latestFormSubmitTokens = new WeakMap();
+let nextFormSubmitToken = 0;
+
 function filterSelectedChartObjects(objects, selectedPlanets) {
   const selectedNames = new Set(
     (Array.isArray(selectedPlanets) ? selectedPlanets : []).map((name) =>
@@ -1802,6 +1806,16 @@ export function sharedNatal(
   document.getElementById(formIdToUse).addEventListener("submit", function (e) {
     e.preventDefault(); // Prevent the default form submission behavior (no page reload)
 
+    let submitToken = submitEventTokens.get(e);
+    if (submitToken === undefined) {
+      submitToken = ++nextFormSubmitToken;
+      submitEventTokens.set(e, submitToken);
+    }
+    latestFormSubmitTokens.set(this, submitToken);
+    const isLatestSubmission = () =>
+      latestFormSubmitTokens.get(this) === submitToken;
+
+    try {
     // Show the loading overlay immediately
     if (form === "natal" || form === "return") {
       document.getElementById("loading-overlay").style.display = "block";
@@ -3479,6 +3493,7 @@ export function sharedNatal(
     // Send the data using Fetch
     requestSwissChart(formDataObj, document.getElementById(formIdToUse))
       .then((data) => {
+        if (!isLatestSubmission()) return;
         // console.log(`Natal from ${form}: `, data);
 
         // Composite chart immediate display
@@ -3513,6 +3528,9 @@ export function sharedNatal(
         }
       })
       .catch((error) => {
+        if (!isLatestSubmission()) return;
+        const errorMessage =
+          error instanceof Error ? error.message : String(error || "");
         // Dispatch event so graph doesn't hang if it triggered this natal calculation
         if (form === "natal") {
           document.dispatchEvent(
@@ -3535,7 +3553,7 @@ export function sharedNatal(
         if (form === "mapRelocation") {
           document.dispatchEvent(
             new CustomEvent("mapRelocationComplete", {
-              detail: { error: error.message },
+              detail: { error: errorMessage },
             }),
           );
           return;
@@ -3559,11 +3577,12 @@ export function sharedNatal(
 
         showTemporaryError(
           errorContainer,
-          error.message || "Unexpected error. Please check your connection.",
+          errorMessage || "Unexpected error. Please check your connection.",
         );
       })
       .finally(() => {
         setTimeout(() => {
+          if (!isLatestSubmission()) return;
           // Don't hide overlay if graph is waiting for its own fetch,
           // or if the stale-guard is holding it for the outer wheel.
           if (
@@ -3574,6 +3593,37 @@ export function sharedNatal(
           }
         }, 300);
       });
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : String(error || "");
+      if (form === "natal") {
+        document.dispatchEvent(
+          new CustomEvent("natalChartComplete", { detail: { success: false } }),
+        );
+        window._staleGuardResubmitFormId = null;
+        window._staleGuardOverlayHold = null;
+      }
+
+      const errorContainer =
+        this.querySelector(".errorMessage") ||
+        (form === "mapRelocation"
+          ? document.querySelector("#showMap .errorMessageMap")
+          : null);
+      showTemporaryError(
+        errorContainer,
+        errorMessage || "Unexpected error. Please check your chart details and try again.",
+      );
+      const loadingOverlay = document.getElementById("loading-overlay");
+      if (loadingOverlay) loadingOverlay.style.display = "none";
+      if (form === "mapRelocation") {
+        document.dispatchEvent(
+          new CustomEvent("mapRelocationComplete", {
+            detail: { error: errorMessage },
+          }),
+        );
+      }
+      console.error("Chart submission could not be started:", error);
+    }
   });
 
   // TRIWHEEL

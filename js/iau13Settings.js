@@ -50,7 +50,11 @@
 
     if (isIauReal13(zodiacSelect.value)) {
       ayanamsaSelect.disabled = false;
-      ayanamsaSelect.title = "Constelações reais IAU (13 signos): aceita todas as ayanamsas, inclusive J2000, valor fixo, graus livres, GMS e data juliana.";
+      if (ayanamsaSelect.value === "Tropical") {
+        ayanamsaSelect.value = "IAU Real Constellations";
+        ayanamsaSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      ayanamsaSelect.title = "IAU real: referência Áries = 0° pela fronteira IAU de Áries, com valor variável conforme a data. Também aceita os demais ayanamsas.";
     } else {
       ayanamsaSelect.disabled = false;
       if (isEqual13(zodiacSelect.value)) {
@@ -63,7 +67,8 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     const zodiacSelect = document.querySelector('#system-settings select[name="zodiacSystem"]');
-    if (!zodiacSelect) return;
+    const ayanamsaSelect = document.querySelector('#system-settings select[name="ayanamsaSystem"]');
+    if (!zodiacSelect || !ayanamsaSelect) return;
     zodiacSelect.addEventListener("change", syncIau13Ayanamsa);
     syncIau13Ayanamsa();
   });

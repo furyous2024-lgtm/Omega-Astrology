@@ -40,6 +40,14 @@ function showImportResult(message) {
   clearImportMessage("importResults");
 }
 
+function getBirthChartService() {
+  const service = window.TrueSkyFirebaseCharts;
+  if (!service || typeof service.list !== "function" || typeof service.importCharts !== "function") {
+    throw new Error("O serviço de mapas natais não foi carregado. Atualize a página e tente novamente.");
+  }
+  return service;
+}
+
 async function fetchWithTimeout(url, options = {}, timeoutMs = 60000) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -187,34 +195,16 @@ fileInput.addEventListener("change", () => {
 
     showLoading();
     (async () => {
-      let imported = 0;
       try {
-        for (let offset = 0; offset < charts.length; offset += 1000) {
-          const batch = charts.slice(offset, offset + 1000);
-          const response = await fetchWithTimeout("/import-charts", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ charts: batch }),
-            credentials: "same-origin",
-          }, 120000);
-          const data = await response.json();
-          if (data.redirectUrl) {
-            window.location.href = data.redirectUrl;
-            return;
-          }
-          if (!response.ok || !data.success) {
-            throw new Error(data.error || `Import failed (${response.status}).`);
-          }
-          imported += data.imported ?? batch.length;
-        }
-        showImportResult(`Imported ${imported}/${charts.length} charts.`);
-        if (typeof window.fetchRecentCharts === "function") {
-          window.fetchRecentCharts();
-        }
+        const result = await getBirthChartService().importCharts(charts);
+        document.dispatchEvent(new CustomEvent("chartsUpdated", {
+          detail: { charts: result.recentCharts },
+        }));
+        showImportResult(`Imported ${result.imported}/${charts.length} charts.`);
       } catch (error) {
         showImportResult(
-          imported
-            ? `Import partially completed (${imported}/${charts.length}): ${error.message}`
+          error.imported
+            ? `Import partially completed (${error.imported}/${charts.length}): ${error.message}`
             : `Import error: ${error.message}`,
         );
       } finally {
@@ -231,46 +221,28 @@ fileInput.addEventListener("change", () => {
 });
 
 // Export Charts Handler
-exportBtn.addEventListener("click", () => {
+exportBtn.addEventListener("click", async () => {
   showLoading();
-  fetchWithTimeout("/export-charts", {
-    method: "GET",
-    credentials: "same-origin",
-  })
-    .then(async (response) => {
-      const data = await response.json();
-      if (!response.ok || data?.success === false) {
-        throw new Error(data?.error || `Export failed (${response.status}).`);
-      }
-      const charts = Array.isArray(data)
-        ? data
-        : Array.isArray(data?.charts)
-          ? data.charts
-          : Array.isArray(data?.recentCharts)
-            ? data.recentCharts
-            : null;
-      if (!charts) throw new Error("The charts service returned an invalid response.");
-      return charts;
-    })
-    .then((data) => {
-      hideLoading();
-      const blob = new Blob([JSON.stringify(data, null, 2)], {
-        type: "text/plain;charset=utf-8",
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "charts_export.txt";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showImportResult(`Exported ${data.length} charts.`);
-    })
-    .catch((error) => {
-      hideLoading();
-      showImportResult(`Export error: ${error.message}`);
+  try {
+    const charts = await getBirthChartService().list();
+    if (!Array.isArray(charts)) throw new Error("O serviço retornou uma lista inválida de mapas.");
+    const blob = new Blob([JSON.stringify(charts, null, 2)], {
+      type: "text/plain;charset=utf-8",
     });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "charts_export.txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showImportResult(`Exported ${charts.length} charts.`);
+  } catch (error) {
+    showImportResult(`Export error: ${error.message}`);
+  } finally {
+    hideLoading();
+  }
 });
 
 // Delete Charts Handler

@@ -104,6 +104,10 @@ PISTAK_0_ARIES_60_JD_TT = 1743053.8180430592
 PISTAK_23_03_68_BC_NAME = 'Pistak 23/03/68A.C'
 PISTAK_23_03_68_BC_KEY = PISTAK_23_03_68_BC_NAME.lower()
 PISTAK_23_03_68_BC_JD_TT = 1696668.0674648974
+IAU_REAL_CONSTELLATIONS_NAME = 'IAU Real Constellations'
+IAU_REAL_CONSTELLATIONS_KEY = IAU_REAL_CONSTELLATIONS_NAME.lower()
+# J2000 tropical ecliptic longitude of the IAU Pisces/Aries boundary.
+IAU_ARIES_BOUNDARY_J2000 = 28.684998579323292
 
 def pistak_0_aries_60_ayanamsa(jd_ut):
     swe.set_sid_mode(swe.SIDM_USER, PISTAK_0_ARIES_60_JD_TT, 0.0)
@@ -118,6 +122,9 @@ def true_sidereal_custom_ayanamsa(jd_ut, ayanamsa_j2000):
     # USER mode at J2000 with a 28-degree-class reference ayanamsa.
     swe.set_sid_mode(swe.SIDM_USER, swe.julday(2000, 1, 1, 12.0), ayanamsa_j2000)
     return signed_angle(swe.get_ayanamsa_ut(jd_ut))
+
+def iau_real_constellations_ayanamsa(jd_ut):
+    return true_sidereal_custom_ayanamsa(jd_ut, IAU_ARIES_BOUNDARY_J2000)
 
 def parse_custom_ayanamsa(req):
     raw_value = req.get('customAyanamsaValue')
@@ -269,6 +276,7 @@ def current_ayanamsa_values(now_jd=None):
     values[CUSTOM_AYANAMSA_3_NAME] = 0.0
     values[CUSTOM_AYANAMSA_4_NAME] = 0.0
     values[CUSTOM_AYANAMSA_5_NAME] = julian_date_ayanamsa(now_jd, swe.julday(2000, 1, 1, 12.0))
+    values[IAU_REAL_CONSTELLATIONS_NAME] = iau_real_constellations_ayanamsa(now_jd)
     return values
 
 def kepler_solve(M_rad, e):
@@ -516,6 +524,8 @@ def resolve_ayanamsa(req, jd):
             return true_sidereal_custom_ayanamsa(jd, MESARTHIM_J2000)
         if ayanamsa_name == ASHWINI_NAME.lower():
             return true_sidereal_custom_ayanamsa(jd, ASHWINI_J2000)
+        if ayanamsa_name == IAU_REAL_CONSTELLATIONS_KEY:
+            return iau_real_constellations_ayanamsa(jd)
         mode = AYANAMSA_MODES.get(ayanamsa_name)
         if mode is None:
             raise ValueError(f'Unsupported ayanamsa system: {selected_ayanamsa}')
@@ -527,7 +537,7 @@ def resolve_ayanamsa(req, jd):
         swe.set_sid_mode(swe.SIDM_GALCENT_0SAG)
         return signed_angle(swe.get_ayanamsa_ut(jd))
     if zodiac == 'iau real constellations':
-        return 0.0
+        return iau_real_constellations_ayanamsa(jd)
     if zodiac in (PISTAK_0_ARIES_60_KEY, PISTAK_0_ARIES_60_LEGACY_KEY):
         return pistak_0_aries_60_ayanamsa(jd)
     if zodiac == PISTAK_23_03_68_BC_KEY:

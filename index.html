@@ -1321,7 +1321,10 @@
   <label class="type-icon">
     Ayanamsa:
   </label>
-  <select name="ayanamsaSystem">
+  <select
+    name="ayanamsaSystem"
+    title="IAU Real Constellations defines constellation boundaries, not an ayanamsa. Tropical uses 0°; any other selected ayanamsa is applied to the calculation."
+  >
     <option value="Tropical" selected>Tropical</option>
     <option value="J2000">J2000</option>
     <option value="Pistak 22/03/60D.C">Pistak 1 22/03/60D.C</option>
@@ -1382,6 +1385,7 @@
     <option value="Ayanamsa Livre">Graus Livres (°)</option>
     <option value="Ayanamsa GMS">Valor G.M.S.</option>
     <option value="Ayanamsa Juliana">Valor Data Juliana</option>
+    <option value="IAU Real Constellations">IAU: Áries real em 0° (valor calculado pela data)</option>
   </select>
 
   <label id="customAyanamsaLabel" class="type-icon" for="customAyanamsaValue" hidden>
@@ -4190,6 +4194,7 @@ async function upgradeToUnlimitedAI() {
 <script src="./js/formFocus.js"></script>
 <script src="./js/formFields.js"></script>
 <script src="./js/locationSuggestions.js"></script>
+<script src="./js/iau13Settings.js"></script>
 
 <script type="module" src="natal.js"></script>
 <script type="module" src="triwheel.js"></script>

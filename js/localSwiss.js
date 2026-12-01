@@ -2,6 +2,8 @@
 
 let cityRecordsPromise;
 let latestAyanamsaLabelRequest = 0;
+const inFlightSwissRequests = new Map();
+const CITY_DATA_TIMEOUT_MS = 5000;
 
 const MIDPOINT_BOUNDARIES = [
   ["Aries", 0],
@@ -68,7 +70,15 @@ function normalize(value) {
 
 async function getCityRecords() {
   if (!cityRecordsPromise) {
-    cityRecordsPromise = fetch("/data/cities.json")
+    const controller = new AbortController();
+    let timeoutId;
+    const timeout = new Promise((_, reject) => {
+      timeoutId = setTimeout(() => {
+        controller.abort();
+        reject(new Error("Loading local city data timed out."));
+      }, CITY_DATA_TIMEOUT_MS);
+    });
+    const request = fetch("/data/cities.json", { signal: controller.signal })
       .then((response) => {
         if (!response.ok) {
           throw new Error(`Unable to load local city data (${response.status}).`);
@@ -81,6 +91,12 @@ async function getCityRecords() {
         }
         return records;
       });
+    cityRecordsPromise = Promise.race([request, timeout])
+      .catch((error) => {
+        cityRecordsPromise = null;
+        throw error;
+      })
+      .finally(() => clearTimeout(timeoutId));
   }
   return cityRecordsPromise;
 }
@@ -483,27 +499,47 @@ export async function prepareSwissRequest(request, form = null) {
     '#system-settings select[name="ayanamsaSystem"]',
   );
   payload.selectedZodiacSystem =
-    zodiacSelect?.value || payload.selectedZodiacSystem || natal.zodiacSystem || "Tropical";
+    payload.selectedZodiacSystem ||
+    payload.zodiacSystem ||
+    zodiacSelect?.value ||
+    natal.zodiacSystem ||
+    "Tropical";
   payload.selectedAyanamsaSystem =
-    ayanamsaSelect?.value ||
     payload.selectedAyanamsaSystem ||
+    payload.ayanamsaSystem ||
+    ayanamsaSelect?.value ||
     natal.ayanamsaSystem ||
     "Tropical";
   payload.customAyanamsaValue =
-    Number(document.getElementById("customAyanamsaValue")?.value ??
-      payload.customAyanamsaValue ??
+    Number(payload.customAyanamsaValue ??
+      document.getElementById("customAyanamsaValue")?.value ??
       natal.customAyanamsaValue ??
       0);
   payload.customAyanamsaDegreesValue =
-    Number(document.getElementById("customAyanamsaDegreesValue")?.value ?? 0);
+    Number(payload.customAyanamsaDegreesValue ??
+      document.getElementById("customAyanamsaDegreesValue")?.value ??
+      natal.customAyanamsaDegreesValue ??
+      0);
   payload.customAyanamsaDegrees =
-    Number(document.getElementById("customAyanamsaDegrees")?.value ?? 0);
+    Number(payload.customAyanamsaDegrees ??
+      document.getElementById("customAyanamsaDegrees")?.value ??
+      natal.customAyanamsaDegrees ??
+      0);
   payload.customAyanamsaMinutes =
-    Number(document.getElementById("customAyanamsaMinutes")?.value ?? 0);
+    Number(payload.customAyanamsaMinutes ??
+      document.getElementById("customAyanamsaMinutes")?.value ??
+      natal.customAyanamsaMinutes ??
+      0);
   payload.customAyanamsaSeconds =
-    Number(document.getElementById("customAyanamsaSeconds")?.value ?? 0);
+    Number(payload.customAyanamsaSeconds ??
+      document.getElementById("customAyanamsaSeconds")?.value ??
+      natal.customAyanamsaSeconds ??
+      0);
   payload.customAyanamsaJulianDate =
-    Number(document.getElementById("customAyanamsaJulianDate")?.value ?? 2451545);
+    Number(payload.customAyanamsaJulianDate ??
+      document.getElementById("customAyanamsaJulianDate")?.value ??
+      natal.customAyanamsaJulianDate ??
+      2451545);
   payload.selectedCoordinateSystem =
     payload.selectedCoordinateSystem || natal.coordinateSystem || "Geocentric";
   payload.trueNodes =
@@ -1073,10 +1109,27 @@ async function postSwissRequest(payload) {
   }
 }
 
+function postSharedSwissRequest(payload) {
+  const requestKeyPayload = { ...payload };
+  delete requestKeyPayload.form;
+  const requestKey = JSON.stringify(requestKeyPayload);
+  const existingRequest = inFlightSwissRequests.get(requestKey);
+  if (existingRequest) return existingRequest;
+
+  let sharedRequest;
+  sharedRequest = postSwissRequest(payload).finally(() => {
+    if (inFlightSwissRequests.get(requestKey) === sharedRequest) {
+      inFlightSwissRequests.delete(requestKey);
+    }
+  });
+  inFlightSwissRequests.set(requestKey, sharedRequest);
+  return sharedRequest;
+}
+
 export async function requestSwissChart(request, form = null) {
   const labelRequest = ++latestAyanamsaLabelRequest;
   const payload = await prepareSwissRequest(request, form);
-  const { response, responseBody } = await postSwissRequest(payload);
+  const { response, responseBody } = await postSharedSwissRequest(payload);
   let result;
   try {
     result = responseBody ? JSON.parse(responseBody) : null;
