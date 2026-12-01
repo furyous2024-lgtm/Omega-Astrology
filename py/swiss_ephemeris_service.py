@@ -280,7 +280,7 @@ def current_ayanamsa_values(now_jd=None, req=None):
     if custom_julian_reference is None:
         custom_julian_reference = swe.julday(2000, 1, 1, 12.0)
     values[CUSTOM_AYANAMSA_5_NAME] = julian_date_ayanamsa(now_jd, custom_julian_reference)
-    values[IAU_REAL_CONSTELLATIONS_NAME] = 0.0
+    values[IAU_REAL_CONSTELLATIONS_NAME] = iau_real_constellations_ayanamsa(now_jd)
     return values
 
 def kepler_solve(M_rad, e):
@@ -492,6 +492,8 @@ def point_with_latitude(jd, body, ayan, flags=None):
 
 def resolve_ayanamsa(req, jd):
     zodiac = str(req.get('selectedZodiacSystem') or req.get('zodiacSystem') or 'Tropical').strip().lower()
+    if 'iau real constellations' in zodiac:
+        return 0.0
     selected_ayanamsa = str(
         req.get('selectedAyanamsaSystem') or req.get('ayanamsaSystem') or ''
     ).strip(    )
@@ -529,7 +531,7 @@ def resolve_ayanamsa(req, jd):
         if ayanamsa_name == ASHWINI_NAME.lower():
             return true_sidereal_custom_ayanamsa(jd, ASHWINI_J2000)
         if ayanamsa_name == IAU_REAL_CONSTELLATIONS_KEY:
-            return 0.0
+            return iau_real_constellations_ayanamsa(jd)
         mode = AYANAMSA_MODES.get(ayanamsa_name)
         if mode is None:
             raise ValueError(f'Unsupported ayanamsa system: {selected_ayanamsa}')
