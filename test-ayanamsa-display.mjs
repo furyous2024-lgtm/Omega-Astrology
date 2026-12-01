@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
+
+const require = createRequire(import.meta.url);
+globalThis.Astronomy = require("./js/astronomy.browser.js");
 
 let ayanamsaSelect;
 const zodiacSelect = { value: "Tropical" };
@@ -76,20 +80,23 @@ const positionNames = [
   "Galactic Center",
 ];
 
-function chartResponse(ayanamsa) {
+function chartResponse(ayanamsa, sunLongitude = 1) {
+  const positions = Object.fromEntries(
+    positionNames.map((name) => [name, { position: 1, speed: 0 }]),
+  );
+  positions.Sun.position = sunLongitude;
   return {
     success: true,
-    julianDay: 2451545,
+    julianDay: 2461375.5159528474,
     ayanamsa,
     ayanamsaValues: {
       Tropical: 0,
       Lahiri: 24.12345678912,
       Raman: 22.50000000004,
       "Ayanamsa Fixo": 0,
+      "IAU Real Constellations": 29.0609860347,
     },
-    positions: Object.fromEntries(
-      positionNames.map((name) => [name, { position: 1, speed: 0 }]),
-    ),
+    positions,
     houseCusps: Array.from({ length: 12 }, (_, index) => ({
       house: index + 1,
       position: index * 30,
@@ -105,7 +112,10 @@ globalThis.fetch = async (_url, options) => {
     return { ok: true, status: 200, async json() { return []; } };
   }
   const request = JSON.parse(options.body);
-  if (request.selectedAyanamsaSystem === "Lahiri") {
+  if (
+    request.selectedAyanamsaSystem === "Lahiri" &&
+    request.selectedZodiacSystem !== "IAU Real Constellations"
+  ) {
     signalFirstRequest();
     return new Promise((resolve) => {
       releaseFirstResponse = () => resolve({
@@ -116,6 +126,18 @@ globalThis.fetch = async (_url, options) => {
         },
       });
     });
+  }
+  if (request.selectedZodiacSystem === "IAU Real Constellations") {
+    const usesLahiri = request.selectedAyanamsaSystem === "Lahiri";
+    return {
+      ok: true,
+      status: 200,
+      async text() {
+        return JSON.stringify(
+          chartResponse(usesLahiri ? 24.12345678912 : 0, usesLahiri ? 224.57 : 248.8),
+        );
+      },
+    };
   }
   return {
     ok: true,
@@ -206,6 +228,34 @@ const preparedLahiriIauRequest = await prepareSwissRequest({
 });
 assert.equal(preparedLahiriIauRequest.selectedAyanamsaSystem, "Lahiri");
 
+const iauChartRequest = {
+  location: "0, 0",
+  lat: 0,
+  long: 0,
+  useCoordinates: true,
+  year: 2026,
+  month: 12,
+  day: 1,
+  hour: 0,
+  minute: 22,
+  utcMode: "manual",
+  selectedZodiacSystem: "IAU Real Constellations",
+  selectedCoordinateSystem: "Geocentric",
+  selectedHouseSystem: "Placidus",
+};
+const tropicalIauChart = await requestSwissChart({
+  ...iauChartRequest,
+  selectedAyanamsaSystem: "Tropical",
+});
+const lahiriIauChart = await requestSwissChart({
+  ...iauChartRequest,
+  selectedAyanamsaSystem: "Lahiri",
+});
+const tropicalSun = tropicalIauChart.find((item) => item.name === "Sun");
+const lahiriSun = lahiriIauChart.find((item) => item.name === "Sun");
+assert.notEqual(tropicalSun.position, lahiriSun.position);
+assert.notEqual(tropicalSun.sign, lahiriSun.sign);
+
 const zodiacChangeHandlers = {};
 const settingsListeners = {};
 const zodiacSettingsSelect = {
@@ -250,9 +300,8 @@ runInNewContext(
 settingsListeners.DOMContentLoaded();
 zodiacSettingsSelect.value = "IAU Real Constellations";
 zodiacChangeHandlers.change();
-assert.equal(ayanamsaSettingsSelect.value, "IAU Real Constellations");
+assert.equal(ayanamsaSettingsSelect.value, "Tropical");
 assert.equal(ayanamsaSettingsSelect.disabled, false);
-assert.equal(ayanamsaSettingsSelect.lastEvent.type, "change");
 ayanamsaSettingsSelect.value = "Lahiri";
 zodiacSettingsSelect.value = "Tropical";
 zodiacChangeHandlers.change();

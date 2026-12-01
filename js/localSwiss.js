@@ -991,10 +991,6 @@ async function chartDataFromSwiss(result, request, labelRequest) {
   let zodiacBoundaries = null;
   if (isIauConstellationSystem(zodiacSystem)) {
     zodiacBoundaries = (await getIauEclipticBoundaries(Number(result.julianDay)))
-      .map((entry) => ({
-        ...entry,
-        boundary: ((entry.boundary - ayanamsa) % 360 + 360) % 360,
-      }))
       .sort((left, right) => left.boundary - right.boundary);
   } else if (isEqual13System(zodiacSystem)) {
     zodiacBoundaries = EQUAL_13_BOUNDARIES;

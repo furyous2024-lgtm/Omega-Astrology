@@ -129,8 +129,8 @@ iau_legacy = service.resolve_ayanamsa(
     {'selectedZodiacSystem': 'IAU Real Constellations'},
     iau_jd,
 )
-if abs(iau_legacy - iau_expected) > 1e-12:
-    raise SystemExit('IAU zodiac default did not use the IAU Aries-zero ayanamsa')
+if abs(iau_legacy) > 1e-12:
+    raise SystemExit('IAU constellation mode without a selected ayanamsa must default to Tropical')
 iau_values = service.current_ayanamsa_values(iau_jd)
 if abs(iau_values[service.IAU_REAL_CONSTELLATIONS_NAME] - iau_expected) > 1e-12:
     raise SystemExit('Computed IAU ayanamsa is missing from returned option values')
@@ -146,4 +146,21 @@ if abs(iau_payload['ayanamsa'] - iau_expected) > 1e-12:
 if abs(iau_payload['ayanamsaValues'][service.IAU_REAL_CONSTELLATIONS_NAME] - iau_expected) > 1e-12:
     raise SystemExit('IAU constellation chart did not return its ayanamsa value')
 
-print('Pistak, custom ayanamsas, and computed IAU Aries-zero ayanamsa passed.')
+iau_tropical_payload = service.calculate_payload({
+    'utcDate': '2026-12-01T00:22:58.326Z',
+    'selectedZodiacSystem': 'IAU Real Constellations',
+    'selectedAyanamsaSystem': 'Tropical',
+    'lat': 0,
+    'long': 0,
+})
+iau_lahiri_payload = service.calculate_payload({
+    'utcDate': '2026-12-01T00:22:58.326Z',
+    'selectedZodiacSystem': 'IAU Real Constellations',
+    'selectedAyanamsaSystem': 'Lahiri',
+    'lat': 0,
+    'long': 0,
+})
+if abs(iau_tropical_payload['positions']['Sun']['position'] - iau_lahiri_payload['positions']['Sun']['position']) < 1:
+    raise SystemExit('Changing ayanamsa in IAU constellation mode did not change the Sun longitude')
+
+print('Custom, default Tropical, and changeable IAU constellation ayanamsas passed.')

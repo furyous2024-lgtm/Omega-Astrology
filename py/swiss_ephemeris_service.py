@@ -537,7 +537,7 @@ def resolve_ayanamsa(req, jd):
         swe.set_sid_mode(swe.SIDM_GALCENT_0SAG)
         return signed_angle(swe.get_ayanamsa_ut(jd))
     if zodiac == 'iau real constellations':
-        return iau_real_constellations_ayanamsa(jd)
+        return 0.0
     if zodiac in (PISTAK_0_ARIES_60_KEY, PISTAK_0_ARIES_60_LEGACY_KEY):
         return pistak_0_aries_60_ayanamsa(jd)
     if zodiac == PISTAK_23_03_68_BC_KEY:

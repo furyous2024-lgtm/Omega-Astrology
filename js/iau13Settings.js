@@ -50,11 +50,7 @@
 
     if (isIauReal13(zodiacSelect.value)) {
       ayanamsaSelect.disabled = false;
-      if (ayanamsaSelect.value === "Tropical") {
-        ayanamsaSelect.value = "IAU Real Constellations";
-        ayanamsaSelect.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-      ayanamsaSelect.title = "IAU real: referência Áries = 0° pela fronteira IAU de Áries, com valor variável conforme a data. Também aceita os demais ayanamsas.";
+      ayanamsaSelect.title = "Constelações reais IAU: todas as opções de ayanamsa são aplicadas às posições; as fronteiras oficiais IAU permanecem fixas.";
     } else {
       ayanamsaSelect.disabled = false;
       if (isEqual13(zodiacSelect.value)) {
