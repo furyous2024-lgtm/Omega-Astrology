@@ -505,11 +505,13 @@ export async function prepareSwissRequest(request, form = null) {
     natal.zodiacSystem ||
     "Tropical";
   payload.selectedAyanamsaSystem =
-    payload.selectedAyanamsaSystem ||
-    payload.ayanamsaSystem ||
-    ayanamsaSelect?.value ||
-    natal.ayanamsaSystem ||
-    "Tropical";
+    isIauConstellationSystem(payload.selectedZodiacSystem)
+      ? "Tropical"
+      : payload.selectedAyanamsaSystem ||
+        payload.ayanamsaSystem ||
+        ayanamsaSelect?.value ||
+        natal.ayanamsaSystem ||
+        "Tropical";
   payload.customAyanamsaValue =
     Number(payload.customAyanamsaValue ??
       document.getElementById("customAyanamsaValue")?.value ??

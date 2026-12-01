@@ -141,10 +141,17 @@ iau_payload = service.calculate_payload({
     'lat': 0,
     'long': 0,
 })
-if abs(iau_payload['ayanamsa'] - iau_expected) > 1e-12:
-    raise SystemExit('IAU constellation chart did not apply the selected IAU ayanamsa')
+if abs(iau_payload['ayanamsa']) > 1e-12:
+    raise SystemExit('IAU constellation chart must use Tropical 0°, regardless of selected ayanamsa')
 if abs(iau_payload['ayanamsaValues'][service.IAU_REAL_CONSTELLATIONS_NAME] - iau_expected) > 1e-12:
-    raise SystemExit('IAU constellation chart did not return its ayanamsa value')
+    raise SystemExit('IAU ayanamsa value is missing from returned option values')
+expected_iau_sun, _ = service.point(
+    iau_payload['julianDay'],
+    service.swe.SUN,
+    0.0,
+)
+if abs(iau_payload['positions']['Sun']['position'] - expected_iau_sun) > 1e-12:
+    raise SystemExit('IAU constellation Sun position does not match the Tropical position')
 
 iau_tropical_payload = service.calculate_payload({
     'utcDate': '2026-12-01T00:22:58.326Z',
@@ -160,8 +167,8 @@ iau_lahiri_payload = service.calculate_payload({
     'lat': 0,
     'long': 0,
 })
-if abs(iau_tropical_payload['positions']['Sun']['position'] - iau_lahiri_payload['positions']['Sun']['position']) < 1:
-    raise SystemExit('Changing ayanamsa in IAU constellation mode did not change the Sun longitude')
+if abs(iau_tropical_payload['positions']['Sun']['position'] - iau_lahiri_payload['positions']['Sun']['position']) > 1e-12:
+    raise SystemExit('IAU constellation mode changed the Tropical Sun longitude for another selected ayanamsa')
 expected_tropical_sun, _ = service.point(
     iau_tropical_payload['julianDay'],
     service.swe.SUN,
@@ -172,4 +179,4 @@ if abs(iau_tropical_payload['ayanamsa']) > 1e-12:
 if abs(iau_tropical_payload['positions']['Sun']['position'] - expected_tropical_sun) > 1e-12:
     raise SystemExit('IAU constellation mode did not return the unshifted Tropical Sun longitude')
 
-print('Custom, default Tropical, and changeable IAU constellation ayanamsas passed.')
+print('Custom ayanamsas and Tropical IAU constellation positions passed.')

@@ -50,8 +50,8 @@
 
     if (isIauReal13(zodiacSelect.value)) {
       ayanamsaSelect.value = "Tropical";
-      ayanamsaSelect.disabled = false;
-      ayanamsaSelect.title = "Constelações reais IAU usam Tropical 0° por padrão. Qualquer ayanamsa da lista pode ser escolhido; as fronteiras oficiais IAU permanecem fixas.";
+      ayanamsaSelect.disabled = true;
+      ayanamsaSelect.title = "Constelações reais IAU usam sempre posições tropicais (ayanamsa 0°); as fronteiras oficiais IAU permanecem fixas.";
     } else {
       ayanamsaSelect.disabled = false;
       if (isEqual13(zodiacSelect.value)) {

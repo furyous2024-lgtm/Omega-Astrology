@@ -488,6 +488,8 @@ def point_with_latitude(jd, body, ayan, flags=None):
 
 def resolve_ayanamsa(req, jd):
     zodiac = str(req.get('selectedZodiacSystem') or req.get('zodiacSystem') or 'Tropical').strip().lower()
+    if zodiac == 'iau real constellations':
+        return 0.0
     selected_ayanamsa = str(
         req.get('selectedAyanamsaSystem') or req.get('ayanamsaSystem') or ''
     ).strip(    )
@@ -536,8 +538,6 @@ def resolve_ayanamsa(req, jd):
     if zodiac == '13 equal':
         swe.set_sid_mode(swe.SIDM_GALCENT_0SAG)
         return signed_angle(swe.get_ayanamsa_ut(jd))
-    if zodiac == 'iau real constellations':
-        return 0.0
     if zodiac in (PISTAK_0_ARIES_60_KEY, PISTAK_0_ARIES_60_LEGACY_KEY):
         return pistak_0_aries_60_ayanamsa(jd)
     if zodiac == PISTAK_23_03_68_BC_KEY:

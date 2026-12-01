@@ -209,7 +209,7 @@ const preparedIauRequest = await prepareSwissRequest({
   customAyanamsaJulianDate: 2460000.5,
 });
 assert.equal(preparedIauRequest.selectedZodiacSystem, "IAU Real Constellations");
-assert.equal(preparedIauRequest.selectedAyanamsaSystem, "Ayanamsa Fixo");
+assert.equal(preparedIauRequest.selectedAyanamsaSystem, "Tropical");
 assert.equal(preparedIauRequest.customAyanamsaValue, 24.25);
 assert.equal(preparedIauRequest.customAyanamsaDegreesValue, -12.5);
 assert.equal(preparedIauRequest.customAyanamsaDegrees, 12);
@@ -226,7 +226,7 @@ const preparedLahiriIauRequest = await prepareSwissRequest({
   selectedZodiacSystem: "IAU Real Constellations",
   selectedAyanamsaSystem: "Lahiri",
 });
-assert.equal(preparedLahiriIauRequest.selectedAyanamsaSystem, "Lahiri");
+assert.equal(preparedLahiriIauRequest.selectedAyanamsaSystem, "Tropical");
 
 const iauChartRequest = {
   location: "0, 0",
@@ -253,8 +253,8 @@ const lahiriIauChart = await requestSwissChart({
 });
 const tropicalSun = tropicalIauChart.find((item) => item.name === "Sun");
 const lahiriSun = lahiriIauChart.find((item) => item.name === "Sun");
-assert.notEqual(tropicalSun.position, lahiriSun.position);
-assert.notEqual(tropicalSun.sign, lahiriSun.sign);
+assert.equal(lahiriSun.position, tropicalSun.position);
+assert.equal(lahiriSun.sign, tropicalSun.sign);
 
 const zodiacChangeHandlers = {};
 const settingsListeners = {};
@@ -302,7 +302,7 @@ ayanamsaSettingsSelect.value = "Lahiri";
 zodiacSettingsSelect.value = "IAU Real Constellations";
 zodiacChangeHandlers.change();
 assert.equal(ayanamsaSettingsSelect.value, "Tropical");
-assert.equal(ayanamsaSettingsSelect.disabled, false);
+assert.equal(ayanamsaSettingsSelect.disabled, true);
 ayanamsaSettingsSelect.value = "Lahiri";
 zodiacSettingsSelect.value = "Tropical";
 zodiacChangeHandlers.change();
