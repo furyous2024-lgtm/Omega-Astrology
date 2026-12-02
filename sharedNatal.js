@@ -684,10 +684,16 @@ function tsPositionsMotion(item) {
   return "—";
 }
 
+function tsPositionsZodiacLabel(zodiacSystem, ayanamsaSystem) {
+  if (/iau real constellations/i.test(String(zodiacSystem || ""))) return "Tropical";
+  return /^tropical$/i.test(String(ayanamsaSystem || "Tropical").trim()) ? "Tropical" : "Sideral";
+}
+
 function tsPositionsExportText(panel, natalData) {
   const unavailable = "Não informado";
   const dateParts = [natalData?.day, natalData?.month, natalData?.year];
-  const localDate = dateParts.every((part) => part !== undefined && part !== null && part !== "")
+  const hasLocalDate = dateParts.every((part) => part !== undefined && part !== null && part !== "");
+  const localDate = hasLocalDate
     ? `${String(natalData.day).padStart(2, "0")}/${String(natalData.month).padStart(2, "0")}/${natalData.year}`
     : unavailable;
   const localTime = natalData?.hour !== undefined || natalData?.minute !== undefined
@@ -695,8 +701,9 @@ function tsPositionsExportText(panel, natalData) {
     : unavailable;
   const hasOffset = natalData?.utcOffset !== undefined && natalData?.utcOffset !== null && natalData.utcOffset !== "";
   const offset = Number(natalData?.utcOffset);
-  const offsetText = hasOffset && Number.isFinite(offset)
-    ? `${offset >= 0 ? "+" : ""}${offset} hora(s)`
+  const offsetMinutes = hasOffset && Number.isFinite(offset) ? Math.round(Math.abs(offset) * 60) : NaN;
+  const offsetText = Number.isFinite(offsetMinutes)
+    ? `${offset >= 0 ? "+" : "-"}${String(Math.floor(offsetMinutes / 60)).padStart(2, "0")}:${String(offsetMinutes % 60).padStart(2, "0")}`
     : unavailable;
   let utcDateTime = unavailable;
   if (localDate !== unavailable && hasOffset && Number.isFinite(offset)) {
@@ -710,47 +717,51 @@ function tsPositionsExportText(panel, natalData) {
     value !== undefined && value !== null && value !== "" && Number.isFinite(Number(value))
       ? `${Number(value)}${suffix}`
       : unavailable;
+  const formatCoordinate = (value) => formatNumber(value, "°");
   const metadata = [
-    "INFORMAÇÕES DO CÁLCULO",
+    "DADOS DO MAPA",
     `Nome: ${natalData?.name || unavailable}`,
-    `Data local: ${localDate}`,
-    `Horário local: ${localTime}`,
-    `Horário UTC calculado: ${utcDateTime}`,
-    `Fuso horário: ${natalData?.timezone || unavailable}`,
-    `Diferença para UTC: ${offsetText}`,
-    `Modo de cálculo do UTC: ${natalData?.utcMode === "auto" ? "Automático" : natalData?.utcMode === "manual" ? "Manual" : unavailable}`,
+    `Data e hora locais: ${localDate} às ${localTime}`,
     `Local: ${natalData?.location || unavailable}`,
-    `Latitude: ${formatNumber(natalData?.lat)}`,
-    `Longitude: ${formatNumber(natalData?.long)}`,
-    `Sistema zodiacal: ${natalData?.zodiacSystem || unavailable}`,
-    `Sistema de ayanamsa: ${natalData?.ayanamsaSystem || unavailable}`,
-    `Valor do ayanamsa: ${formatNumber(natalData?.ayanamsa, "°")}`,
+    `Coordenadas: ${formatCoordinate(natalData?.lat)}, ${formatCoordinate(natalData?.long)} (latitude, longitude)`,
+    `Fuso local: ${natalData?.timezone ? `${natalData.timezone}${offsetText === unavailable ? "" : ` (UTC${offsetText})`}` : offsetText === unavailable ? unavailable : `UTC${offsetText}`}`,
+    `Horário UTC: ${utcDateTime}`,
+    `Zodíaco: ${tsPositionsZodiacLabel(natalData?.zodiacSystem, natalData?.ayanamsaSystem)}`,
+    ...(tsPositionsZodiacLabel(natalData?.zodiacSystem, natalData?.ayanamsaSystem) === "Sideral" && natalData?.ayanamsaSystem
+      ? [`Ayanamsa: ${natalData.ayanamsaSystem}`]
+      : []),
     `Sistema de casas: ${natalData?.houseSystem || unavailable}`,
-    `Sistema de coordenadas: ${natalData?.coordinateSystem || unavailable}`,
-    `Dia juliano: ${formatNumber(natalData?.julianDay)}`,
+    `Referencial: ${natalData?.coordinateSystem || unavailable}`,
   ];
-  const title = panel.querySelector(".positions-header h2")?.innerText?.trim() || "Posições do mapa";
-  const subtitle = panel.querySelector(".positions-header p:not(.positions-kicker)")?.innerText?.trim() || "";
-  const note = panel.querySelector(".positions-note")?.innerText?.trim() || "";
   const table = panel.querySelector(".positions-table");
-  const tableRows = table
-    ? Array.from(table.rows, (row) =>
-        Array.from(row.cells, (cell) => cell.innerText.replace(/\s+/g, " ").trim()).join("\t"),
-      )
-    : [];
+  const headers = table ? Array.from(table.tHead.rows[0].cells, (cell) => cell.innerText.trim()) : [];
+  const rows = table ? Array.from(table.tBodies[0].rows) : [];
+  const tableText = rows.flatMap((row) => {
+    if (row.querySelector(".positions-empty")) {
+      return [row.innerText.trim()];
+    }
+    const values = Array.from(row.cells, (cell) => cell.innerText.replace(/\s+/g, " ").trim());
+    const fields = headers
+      .map((header, index) => [header, values[index]])
+      .filter(([, value]) => value && value !== "—")
+      .map(([header, value]) => `  ${header}: ${value}`);
+    return fields.length ? [values[0], ...fields.slice(1), ""] : [];
+  });
   return [
-    "TRUE SKY — TABELA COMPLETA DE POSIÇÕES",
+    "TRUE SKY | POSIÇÕES DO MAPA",
     "",
     ...metadata,
     "",
-    title,
-    subtitle,
-    note,
+    "COMO LER",
+    "Posição no signo: signo e grau dentro dele; 1° equivale a 60 minutos e 1′ a 60 segundos.",
+    `Longitude do mapa: coordenada angular em graus (0°–360°) no zodíaco ${tsPositionsZodiacLabel(natalData?.zodiacSystem, natalData?.ayanamsaSystem).toLowerCase()}.`,
+    "Casa: setor do mapa onde o objeto está; para cúspides, identifica a casa iniciada naquele grau.",
+    "Latitude eclíptica: distância angular ao plano da eclíptica, em graus.",
+    "Velocidade: variação diária da longitude, em graus por dia; o sinal indica o sentido.",
     "",
-    "TABELA DE POSIÇÕES (colunas separadas por tabulação)",
-    ...tableRows,
+    "POSIÇÕES",
+    ...tableText,
     "",
-    `Arquivo gerado em: ${new Date().toLocaleString()}`,
   ].filter((line) => line !== null && line !== undefined).join("\r\n");
 }
 
@@ -817,9 +828,6 @@ function renderMainChartPositionTable(data, natalData, zodiacSystem, houseCusps)
 
   validObjects.forEach((item) => {
     const position = tsPositionsNormalize(item.position);
-    const tropicalLongitude = Number.isFinite(Number(item.tropical))
-      ? tsPositionsNormalize(item.tropical)
-      : position;
     const displayName = item.isCustomPoint && item.asteroidName ? item.asteroidName : item.name;
     const sign = item.sign || getSignFromPosition(position, zodiacSystem) || "—";
     const house = item.houseNatal || item.house || "—";
@@ -838,21 +846,13 @@ function renderMainChartPositionTable(data, natalData, zodiacSystem, houseCusps)
     const speed = Number.isFinite(Number(item.speed))
       ? tsPositionsDecimal(item.speed, 8)
       : "—";
-    const source = item.source || item.calculationSource || "Swiss Ephemeris";
-
     objectRows.push(`<tr>
-      <td><span class="positions-pill positions-pill-object">${tsPositionsEscape(kind)}</span></td>
-      <td><span class="positions-object">${tsPositionsIcon("planet", item.name)}<span>${tsPositionsEscape(displayName)}${retro}</span></span></td>
-      <td><span class="positions-sign">${tsPositionsIcon("sign", sign)}<span>${tsPositionsEscape(sign)}</span></span></td>
-      <td class="positions-degree-main">${tsPositionsEscape(degreeText)}</td>
+      <td><span class="positions-object">${tsPositionsIcon("planet", item.name)}<span>${tsPositionsEscape(displayName)}${retro}<small>${tsPositionsEscape(kind)}</small></span></span></td>
+      <td><span class="positions-sign">${tsPositionsIcon("sign", sign)}<span>${tsPositionsEscape(sign)} ${tsPositionsEscape(degreeText)}</span></span></td>
       <td>${tsPositionsEscape(house)}</td>
-      <td class="positions-numeric">${tsPositionsEscape(tsPositionsDecimal(tropicalLongitude, 8, true))}°</td>
       <td class="positions-numeric">${tsPositionsEscape(tsPositionsDecimal(position, 8, true))}°</td>
-      <td class="positions-numeric">${tsPositionsEscape(tsPositionsDms(position, true))}</td>
       <td class="positions-numeric">${tsPositionsEscape(latitude)}${latitude !== "—" ? "°" : ""}</td>
-      <td class="positions-numeric">${tsPositionsEscape(speed)}</td>
-      <td>${tsPositionsEscape(tsPositionsMotion(item))}</td>
-      <td>${tsPositionsEscape(source)}</td>
+      <td class="positions-numeric">${tsPositionsEscape(speed)}<small>${tsPositionsEscape(tsPositionsMotion(item))}</small></td>
     </tr>`);
   });
 
@@ -863,27 +863,25 @@ function renderMainChartPositionTable(data, natalData, zodiacSystem, houseCusps)
     .map((house) => {
       const houseNo = house.house || String(house.name || "").replace(/\D/g, "") || "—";
       const position = tsPositionsNormalize(house.position);
-      const tropicalLongitude = Number.isFinite(Number(house.tropical))
-        ? tsPositionsNormalize(house.tropical)
-        : position;
       const sign = house.sign || getSignFromPosition(position, zodiacSystem) || "—";
       const degreeInSign = tsPositionsDegreeInSign(position, zodiacSystem);
       const degreeText = Number.isFinite(degreeInSign) ? tsPositionsDms(degreeInSign) : "—";
       return `<tr class="positions-house-row">
-        <td><span class="positions-pill positions-pill-house">Casa</span></td>
-        <td><span class="positions-object positions-house-name"><span>Casa ${tsPositionsEscape(houseNo)}</span></span></td>
-        <td><span class="positions-sign">${tsPositionsIcon("sign", sign)}<span>${tsPositionsEscape(sign)}</span></span></td>
-        <td class="positions-degree-main">${tsPositionsEscape(degreeText)}</td>
-        <td>${tsPositionsEscape(houseNo)}</td>
-        <td class="positions-numeric">${tsPositionsEscape(tsPositionsDecimal(tropicalLongitude, 8, true))}°</td>
+        <td><span class="positions-object positions-house-name"><span>Cúspide<small>Casa</small></span></span></td>
+        <td><span class="positions-sign">${tsPositionsIcon("sign", sign)}<span>${tsPositionsEscape(sign)} ${tsPositionsEscape(degreeText)}</span></span></td>
+        <td>Casa ${tsPositionsEscape(houseNo)}</td>
         <td class="positions-numeric">${tsPositionsEscape(tsPositionsDecimal(position, 8, true))}°</td>
-        <td class="positions-numeric">${tsPositionsEscape(tsPositionsDms(position, true))}</td>
-        <td class="positions-numeric">—</td><td class="positions-numeric">—</td><td>—</td><td>Swiss Ephemeris (casas)</td>
+        <td class="positions-numeric">—</td><td class="positions-numeric">—</td>
       </tr>`;
     });
 
   const titleName = natalData?.name || data?.[0]?.name || "Mapa principal";
-  const systemLine = [natalData?.zodiacSystem || zodiacSystem, natalData?.houseSystem, natalData?.coordinateSystem]
+  const activeZodiacSystem = natalData?.zodiacSystem || zodiacSystem;
+  const zodiacLabel = tsPositionsZodiacLabel(activeZodiacSystem, natalData?.ayanamsaSystem);
+  const systemLine = [
+    zodiacLabel === "Sideral" && natalData?.ayanamsaSystem ? `Ayanamsa ${natalData.ayanamsaSystem}` : "",
+    natalData?.houseSystem ? `Casas ${natalData.houseSystem}` : "",
+  ]
     .filter(Boolean).join(" • ");
   const objectCount = validObjects.length;
   const houseCount = houseRows.length;
@@ -891,9 +889,9 @@ function renderMainChartPositionTable(data, natalData, zodiacSystem, houseCusps)
     <div class="positions-header">
       <div>
         <p class="positions-kicker">Tabela de posições do MAIN</p>
-        <h2>Objetos, graus, casas e longitude eclíptica</h2>
+        <h2>Posições do mapa ${tsPositionsEscape(zodiacLabel)}</h2>
         <p>${tsPositionsEscape(titleName)}${systemLine ? ` — ${tsPositionsEscape(systemLine)}` : ""}</p>
-        <p class="positions-note">A longitude eclíptica tropical é exibida em graus decimais com 8 casas; a longitude zodiacal mostra a posição usada pelo mapa atual.</p>
+        <p class="positions-note">Cada posição mostra o signo e grau; a longitude em graus decimais oferece a coordenada exata no zodíaco selecionado.</p>
       </div>
       <div class="positions-summary"><span>${objectCount} objetos</span><span>${houseCount} casas</span></div>
     </div>
@@ -901,13 +899,26 @@ function renderMainChartPositionTable(data, natalData, zodiacSystem, houseCusps)
       <div class="positions-table-wrap">
         <table class="positions-table">
           <thead><tr>
-            <th>Tipo</th><th>Objeto/Casa</th><th>Signo</th><th>Grau no signo</th><th>Casa</th>
-            <th>Longitude eclíptica tropical (°)</th><th>Longitude zodiacal (°)</th><th>Longitude zodiacal (DMS)</th>
-            <th>Latitude eclíptica (°)</th><th>Velocidade (°/dia)</th><th>Movimento</th><th>Fonte</th>
+            <th>Objeto</th>
+            <th title="Signo e grau dentro desse signo. 1° = 60 minutos; 1′ = 60 segundos.">Posição no signo</th>
+            <th title="Setor do mapa ocupado pelo objeto; para cúspides, é a casa que começa nessa posição.">Casa</th>
+            <th title="Coordenada angular exata de 0° a 360° no zodíaco usado neste mapa.">Longitude ${zodiacLabel.toLowerCase()} (°)</th>
+            <th title="Distância angular acima ou abaixo do plano da eclíptica.">Latitude eclíptica (°)</th>
+            <th title="Variação da longitude por dia; o sinal indica a direção.">Velocidade (°/dia)</th>
           </tr></thead>
-          <tbody>${objectRows.join("")}${houseRows.join("") || ""}${!objectRows.length && !houseRows.length ? `<tr><td colspan="12" class="positions-empty">Nenhuma posição disponível. Calcule o mapa principal para preencher a tabela.</td></tr>` : ""}</tbody>
+          <tbody>${objectRows.join("")}${houseRows.join("") || ""}${!objectRows.length && !houseRows.length ? `<tr><td colspan="6" class="positions-empty">Nenhuma posição disponível. Calcule o mapa principal para preencher a tabela.</td></tr>` : ""}</tbody>
         </table>
       </div>
+      <details class="positions-guide">
+        <summary>Entenda os dados desta tabela</summary>
+        <dl>
+          <div><dt>Posição no signo</dt><dd>Mostra em qual signo está o objeto e sua posição dentro dele. Graus, minutos e segundos são partes do mesmo ângulo.</dd></div>
+          <div><dt>Casa</dt><dd>Indica o setor do mapa ocupado pelo objeto. Nas linhas de cúspide, mostra a casa que começa naquele ponto.</dd></div>
+          <div><dt>Longitude ${zodiacLabel.toLowerCase()}</dt><dd>Coordenada exata de 0° a 360° no zodíaco usado neste mapa: ${zodiacLabel.toLowerCase()}. O valor é decimal.</dd></div>
+          <div><dt>Latitude eclíptica</dt><dd>Distância angular do objeto em relação ao plano da eclíptica; valores positivos e negativos ficam acima e abaixo desse plano.</dd></div>
+          <div><dt>Velocidade</dt><dd>Variação diária da longitude, em graus por dia. O sinal indica a direção; “retrógrado”, “direto” ou “estacionário” facilita a leitura.</dd></div>
+        </dl>
+      </details>
     </article>
     <div class="positions-export">
       <button type="button" class="positions-export-button" data-action="download">Baixar informações (.txt)</button>
@@ -2405,8 +2416,16 @@ export function sharedNatal(
       // Astrology system details
       svg.selectAll(".system-details").remove();
 
+      const zodiacMode = tsPositionsZodiacLabel(
+        natalData.zodiacSystem,
+        natalData.ayanamsaSystem,
+      );
+      const zodiacLabel = zodiacMode === "Sideral" ? "Sidereal" : "Tropical";
+      const zodiacDescription = zodiacLabel === "Sidereal" && natalData.ayanamsaSystem
+        ? `${zodiacLabel} (${natalData.ayanamsaSystem})`
+        : zodiacLabel;
       const systemDetails = [
-        `Zodiac: ${natalData.zodiacSystem}`,
+        `Zodiac: ${zodiacDescription}`,
         `House: ${natalData.houseSystem}`,
         `Coordinates: ${natalData.coordinateSystem}`,
         `Lunar Nodes: True Nodes`,

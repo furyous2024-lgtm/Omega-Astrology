@@ -4207,49 +4207,48 @@ body.has-payment-banner #ts-install-btn {
 .positions-table-wrap { overflow: auto; max-height: 620px; }
 .positions-table {
   width: 100%;
-  min-width: 1550px;
+  min-width: 980px;
   border-collapse: separate;
   border-spacing: 0;
   color: #24334b;
-  font-size: 13px;
+  font-size: 14px;
 }
 .positions-table thead th {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 13px 14px;
+  padding: 16px 18px;
   background: #253448;
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: .06em;
   text-align: left;
   text-transform: uppercase;
   white-space: nowrap;
+  cursor: help;
 }
+.positions-table thead th:first-child { cursor: default; }
 .positions-table tbody td {
-  padding: 10px 14px;
+  padding: 15px 18px;
   border-bottom: 1px solid rgba(80, 104, 136, .11);
   vertical-align: middle;
   white-space: nowrap;
 }
 .positions-table tbody tr:nth-child(even) td { background: rgba(244, 247, 251, .74); }
 .positions-table tbody tr:hover td { background: rgba(223, 235, 249, .78); }
-.positions-object, .positions-sign { display: inline-flex; align-items: center; gap: 8px; min-height: 26px; }
-.positions-symbol { width: 22px; height: 22px; object-fit: contain; flex-shrink: 0; }
-.positions-pill {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  padding: 5px 8px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .03em;
-  text-transform: uppercase;
+.positions-object, .positions-sign { display: inline-flex; align-items: center; gap: 10px; min-height: 30px; }
+.positions-object > span, .positions-sign > span { display: grid; gap: 3px; }
+.positions-object small, .positions-sign small, .positions-numeric small {
+  display: block;
+  color: #78869a;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
 }
-.positions-pill-object { background: rgba(46, 83, 133, .12); color: #2f527f; }
-.positions-pill-house { background: rgba(126, 88, 49, .12); color: #7e5831; }
-.positions-degree-main { color: #182a42; font-weight: 800; font-variant-numeric: tabular-nums; }
+.positions-sign > span { display: block; }
+.positions-sign { color: #263a55; font-weight: 650; }
+.positions-symbol { width: 22px; height: 22px; object-fit: contain; flex-shrink: 0; }
 .positions-numeric { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
 .positions-retro {
   display: inline-flex; align-items: center; justify-content: center;
@@ -4258,6 +4257,28 @@ body.has-payment-banner #ts-install-btn {
 }
 .positions-empty { padding: 24px !important; text-align: center; color: #7c8797; }
 .positions-house-row td { border-top: 2px solid rgba(70, 95, 130, .18); }
+.positions-guide {
+  margin: 0;
+  padding: 16px 20px;
+  border-top: 1px solid rgba(80, 104, 136, .12);
+  color: #35445a;
+  background: rgba(247, 249, 252, .75);
+}
+.positions-guide summary {
+  color: #2f527f;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.positions-guide dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px 24px;
+  margin: 18px 0 2px;
+}
+.positions-guide dl > div { min-width: 0; }
+.positions-guide dt { margin-bottom: 4px; font-size: 13px; font-weight: 700; }
+.positions-guide dd { margin: 0; color: #68768a; font-size: 13px; line-height: 1.5; }
 .positions-export {
   display: flex;
   align-items: center;
@@ -4294,6 +4315,8 @@ body.has-payment-banner #ts-install-btn {
   .chart-positions-panel { width: calc(100% - 18px); margin-top: 22px; }
   .positions-header { align-items: flex-start; flex-direction: column; }
   .positions-summary { justify-content: flex-start; }
-  .positions-table { font-size: 12px; }
-  .positions-table thead th, .positions-table tbody td { padding: 9px 10px; }
+  .positions-table { min-width: 800px; font-size: 13px; }
+  .positions-table thead th, .positions-table tbody td { padding: 12px 14px; }
+  .positions-guide { padding: 14px 16px; }
+  .positions-guide dl { grid-template-columns: 1fr; gap: 12px; }
 }
