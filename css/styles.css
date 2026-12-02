@@ -4258,6 +4258,34 @@ body.has-payment-banner #ts-install-btn {
 }
 .positions-empty { padding: 24px !important; text-align: center; color: #7c8797; }
 .positions-house-row td { border-top: 2px solid rgba(70, 95, 130, .18); }
+.positions-export {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 2px 0;
+}
+.positions-export-button {
+  border: 0;
+  border-radius: 9px;
+  padding: 11px 16px;
+  background: #253448;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.positions-export-button:hover { background: #354c69; }
+.positions-export-button-secondary {
+  border: 1px solid rgba(51, 72, 102, .24);
+  background: #fff;
+  color: #253448;
+}
+.positions-export-button-secondary:hover { background: #eef3f8; }
+.positions-export-status { color: #526173; font-size: 13px; }
+.positions-export-status[data-state="success"] { color: #17623a; }
+.positions-export-status[data-state="error"] { color: #9c2e2e; }
 .settings-firebase-status { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: #526173; }
 .settings-firebase-status[data-state="success"] { color: #17623a; }
 .settings-firebase-status[data-state="warning"] { color: #805d19; }

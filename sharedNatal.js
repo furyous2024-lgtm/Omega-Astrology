@@ -684,6 +684,117 @@ function tsPositionsMotion(item) {
   return "—";
 }
 
+function tsPositionsExportText(panel, natalData) {
+  const unavailable = "Não informado";
+  const dateParts = [natalData?.day, natalData?.month, natalData?.year];
+  const localDate = dateParts.every((part) => part !== undefined && part !== null && part !== "")
+    ? `${String(natalData.day).padStart(2, "0")}/${String(natalData.month).padStart(2, "0")}/${natalData.year}`
+    : unavailable;
+  const localTime = natalData?.hour !== undefined || natalData?.minute !== undefined
+    ? `${String(natalData.hour ?? 0).padStart(2, "0")}:${String(natalData.minute ?? 0).padStart(2, "0")}`
+    : unavailable;
+  const hasOffset = natalData?.utcOffset !== undefined && natalData?.utcOffset !== null && natalData.utcOffset !== "";
+  const offset = Number(natalData?.utcOffset);
+  const offsetText = hasOffset && Number.isFinite(offset)
+    ? `${offset >= 0 ? "+" : ""}${offset} hora(s)`
+    : unavailable;
+  let utcDateTime = unavailable;
+  if (localDate !== unavailable && hasOffset && Number.isFinite(offset)) {
+    const utcDate = new Date(0);
+    utcDate.setUTCFullYear(Number(natalData.year), Number(natalData.month) - 1, Number(natalData.day));
+    utcDate.setUTCHours(Number(natalData.hour ?? 0), Number(natalData.minute ?? 0), 0, 0);
+    utcDate.setTime(utcDate.getTime() - offset * 60 * 60 * 1000);
+    utcDateTime = Number.isNaN(utcDate.getTime()) ? unavailable : utcDate.toISOString().replace(".000Z", "Z");
+  }
+  const formatNumber = (value, suffix = "") =>
+    value !== undefined && value !== null && value !== "" && Number.isFinite(Number(value))
+      ? `${Number(value)}${suffix}`
+      : unavailable;
+  const metadata = [
+    "INFORMAÇÕES DO CÁLCULO",
+    `Nome: ${natalData?.name || unavailable}`,
+    `Data local: ${localDate}`,
+    `Horário local: ${localTime}`,
+    `Horário UTC calculado: ${utcDateTime}`,
+    `Fuso horário: ${natalData?.timezone || unavailable}`,
+    `Diferença para UTC: ${offsetText}`,
+    `Modo de cálculo do UTC: ${natalData?.utcMode === "auto" ? "Automático" : natalData?.utcMode === "manual" ? "Manual" : unavailable}`,
+    `Local: ${natalData?.location || unavailable}`,
+    `Latitude: ${formatNumber(natalData?.lat)}`,
+    `Longitude: ${formatNumber(natalData?.long)}`,
+    `Sistema zodiacal: ${natalData?.zodiacSystem || unavailable}`,
+    `Sistema de ayanamsa: ${natalData?.ayanamsaSystem || unavailable}`,
+    `Valor do ayanamsa: ${formatNumber(natalData?.ayanamsa, "°")}`,
+    `Sistema de casas: ${natalData?.houseSystem || unavailable}`,
+    `Sistema de coordenadas: ${natalData?.coordinateSystem || unavailable}`,
+    `Dia juliano: ${formatNumber(natalData?.julianDay)}`,
+  ];
+  const title = panel.querySelector(".positions-header h2")?.innerText?.trim() || "Posições do mapa";
+  const subtitle = panel.querySelector(".positions-header p:not(.positions-kicker)")?.innerText?.trim() || "";
+  const note = panel.querySelector(".positions-note")?.innerText?.trim() || "";
+  const table = panel.querySelector(".positions-table");
+  const tableRows = table
+    ? Array.from(table.rows, (row) =>
+        Array.from(row.cells, (cell) => cell.innerText.replace(/\s+/g, " ").trim()).join("\t"),
+      )
+    : [];
+  return [
+    "TRUE SKY — TABELA COMPLETA DE POSIÇÕES",
+    "",
+    ...metadata,
+    "",
+    title,
+    subtitle,
+    note,
+    "",
+    "TABELA DE POSIÇÕES (colunas separadas por tabulação)",
+    ...tableRows,
+    "",
+    `Arquivo gerado em: ${new Date().toLocaleString()}`,
+  ].filter((line) => line !== null && line !== undefined).join("\r\n");
+}
+
+function tsPositionsDownload(panel, natalData) {
+  const content = tsPositionsExportText(panel, natalData);
+  const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  const name = String(natalData?.name || "mapa")
+    .replace(/[^a-z0-9_-]+/gi, "-")
+    .replace(/^-+|-+$/g, "") || "mapa";
+  const date = [natalData?.year, natalData?.month, natalData?.day]
+    .filter((part) => part !== undefined && part !== null && part !== "")
+    .join("-");
+  link.href = url;
+  link.download = `posicoes-${name}${date ? `-${date}` : ""}.txt`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function tsPositionsCopy(panel, natalData) {
+  const content = tsPositionsExportText(panel, natalData);
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(content);
+    return;
+  }
+  const textarea = document.createElement("textarea");
+  textarea.value = content;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  let copied = false;
+  try {
+    textarea.select();
+    copied = document.execCommand("copy");
+  } finally {
+    textarea.remove();
+  }
+  if (!copied) throw new Error("O navegador não permitiu copiar o conteúdo.");
+}
+
 function renderMainChartPositionTable(data, natalData, zodiacSystem, houseCusps) {
   if (typeof document === "undefined" || !Array.isArray(data)) return;
   const section = document.getElementById("showNatal");
@@ -797,7 +908,35 @@ function renderMainChartPositionTable(data, natalData, zodiacSystem, houseCusps)
           <tbody>${objectRows.join("")}${houseRows.join("") || ""}${!objectRows.length && !houseRows.length ? `<tr><td colspan="12" class="positions-empty">Nenhuma posição disponível. Calcule o mapa principal para preencher a tabela.</td></tr>` : ""}</tbody>
         </table>
       </div>
-    </article>`;
+    </article>
+    <div class="positions-export">
+      <button type="button" class="positions-export-button" data-action="download">Baixar informações (.txt)</button>
+      <button type="button" class="positions-export-button positions-export-button-secondary" data-action="copy">Copiar todas as informações</button>
+      <span class="positions-export-status" role="status" aria-live="polite"></span>
+    </div>`;
+  const status = panel.querySelector(".positions-export-status");
+  panel.querySelector('[data-action="download"]').addEventListener("click", () => {
+    try {
+      tsPositionsDownload(panel, natalData);
+      status.textContent = "Arquivo .txt gerado.";
+      status.dataset.state = "success";
+    } catch (error) {
+      console.error("Não foi possível gerar o arquivo de posições.", error);
+      status.textContent = "Não foi possível gerar o arquivo.";
+      status.dataset.state = "error";
+    }
+  });
+  panel.querySelector('[data-action="copy"]').addEventListener("click", async () => {
+    try {
+      await tsPositionsCopy(panel, natalData);
+      status.textContent = "Todas as informações foram copiadas.";
+      status.dataset.state = "success";
+    } catch (error) {
+      console.error("Não foi possível copiar as informações de posições.", error);
+      status.textContent = "Não foi possível copiar. Verifique as permissões do navegador.";
+      status.dataset.state = "error";
+    }
+  });
 }
 
 function buildComposite(natalPlanets, synastryPlanets) {

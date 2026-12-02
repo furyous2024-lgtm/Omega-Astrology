@@ -1010,6 +1010,8 @@ async function chartDataFromSwiss(result, request, labelRequest) {
     utcOffset: result.utcOffset ?? request.utcOffset ?? natal.utcOffset,
     utcMode: result.utcMode || request.utcMode || "manual",
     ...(result.timezone ? { timezone: result.timezone } : {}),
+    julianDay: result.julianDay,
+    ayanamsa,
     location: request.location || natal.location || "",
     lat: request.lat,
     long: request.long,
