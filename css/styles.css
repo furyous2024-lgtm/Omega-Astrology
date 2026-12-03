@@ -406,7 +406,10 @@ body::before {
   grid-template-rows: auto auto auto auto auto auto auto;
   grid-template-columns: 280px 28px 1px 28px 1px 28px 72px 48px;
   grid-gap: 8px;
-  margin-top: -12px;
+  width: 100%;
+  max-width: 560px;
+  box-sizing: border-box;
+  margin: -12px auto 0;
 }
 
 .form-title {
@@ -560,6 +563,19 @@ body::before {
   /* animation: hueRotateFull 12s infinite linear; - Removed, handled by JS */
   position: relative;
   overflow: hidden;
+}
+
+.form > .calculate,
+.form > .recentChartsContainer,
+.form > .searchChartsInput {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.form > .calculate {
+  min-height: 44px;
 }
 
 .calculate:hover {
@@ -728,7 +744,6 @@ body::before {
 
 /* Recent charts box */
 .recentChartsContainer {
-  grid-column: 1 / 7;
   height: 176px;
   overflow-y: auto;
   border: 1px solid #2c3d4f;
@@ -820,7 +835,11 @@ body::before {
 
 .searchChartsInput {
   margin-top: 4px;
-  grid-column: 1 / 7;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #b9c5d2;
+  border-radius: 8px;
+  font: inherit;
 }
 
 /* ----- Drag functionality on graph ----- */

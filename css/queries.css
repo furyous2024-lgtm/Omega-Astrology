@@ -155,7 +155,7 @@
   /* Scale down form grid proportionally */
   .form {
     font-size: 18px;
-    grid-template-columns: 180px 26px 1px 26px 1px 26px 60px 42px;
+    grid-template-columns: minmax(120px, 1fr) 26px 1px 26px 1px 26px 60px 42px;
     grid-gap: 8px;
   }
 
@@ -201,7 +201,7 @@
   /* Scale down form grid even more */
   .form {
     /* font-size: 14px; */
-    grid-template-columns: 80px 26px 1px 26px 1px 26px 55px 44px;
+    grid-template-columns: minmax(80px, 1fr) 26px 1px 26px 1px 26px 55px 44px;
     grid-gap: 6px;
   }
 
@@ -266,6 +266,13 @@
   .time-label::after {
     content: "Time:";
     font-size: 18px;
+  }
+}
+
+@media (max-width: 360px) {
+  .form {
+    grid-template-columns: minmax(0, 1fr) 22px 1px 22px 1px 22px 50px 40px;
+    grid-gap: 4px;
   }
 }
 
