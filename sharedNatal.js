@@ -743,21 +743,19 @@ function tsPositionsExportText(panel, natalData) {
     const values = Array.from(row.cells, (cell) => cell.innerText.replace(/\s+/g, " ").trim());
     const fields = headers
       .map((header, index) => [header, values[index]])
+      .filter(([header]) => !/^Longitude\b/i.test(header))
       .filter(([, value]) => value && value !== "—")
       .map(([header, value]) => `  ${header}: ${value}`);
-    return fields.length ? [values[0], ...fields.slice(1), ""] : [];
+    const longitudes = [
+      `  Longitude tropical (°): ${row.dataset.tropicalLongitude || unavailable}`,
+      `  Longitude sideral (°): ${row.dataset.siderealLongitude || unavailable}`,
+    ];
+    return fields.length ? [values[0], ...fields.slice(1), ...longitudes, ""] : [];
   });
   return [
     "TRUE SKY | POSIÇÕES DO MAPA",
     "",
     ...metadata,
-    "",
-    "COMO LER",
-    "Posição no signo: signo e grau dentro dele; 1° equivale a 60 minutos e 1′ a 60 segundos.",
-    `Longitude do mapa: coordenada angular em graus (0°–360°) no zodíaco ${tsPositionsZodiacLabel(natalData?.zodiacSystem, natalData?.ayanamsaSystem).toLowerCase()}.`,
-    "Casa: setor do mapa onde o objeto está; para cúspides, identifica a casa iniciada naquele grau.",
-    "Latitude eclíptica: distância angular ao plano da eclíptica, em graus.",
-    "Velocidade: variação diária da longitude, em graus por dia; o sinal indica o sentido.",
     "",
     "POSIÇÕES",
     ...tableText,
@@ -846,7 +844,11 @@ function renderMainChartPositionTable(data, natalData, zodiacSystem, houseCusps)
     const speed = Number.isFinite(Number(item.speed))
       ? tsPositionsDecimal(item.speed, 8)
       : "—";
-    objectRows.push(`<tr>
+    const tropicalLongitude = Number.isFinite(Number(item.tropical))
+      ? tsPositionsDecimal(item.tropical, 8, true)
+      : "—";
+    const siderealLongitude = tsPositionsDecimal(position, 8, true);
+    objectRows.push(`<tr data-tropical-longitude="${tropicalLongitude}" data-sidereal-longitude="${siderealLongitude}">
       <td><span class="positions-object">${tsPositionsIcon("planet", item.name)}<span>${tsPositionsEscape(displayName)}${retro}<small>${tsPositionsEscape(kind)}</small></span></span></td>
       <td><span class="positions-sign">${tsPositionsIcon("sign", sign)}<span>${tsPositionsEscape(sign)} ${tsPositionsEscape(degreeText)}</span></span></td>
       <td>${tsPositionsEscape(house)}</td>
@@ -866,7 +868,11 @@ function renderMainChartPositionTable(data, natalData, zodiacSystem, houseCusps)
       const sign = house.sign || getSignFromPosition(position, zodiacSystem) || "—";
       const degreeInSign = tsPositionsDegreeInSign(position, zodiacSystem);
       const degreeText = Number.isFinite(degreeInSign) ? tsPositionsDms(degreeInSign) : "—";
-      return `<tr class="positions-house-row">
+      const tropicalLongitude = Number.isFinite(Number(house.tropical))
+        ? tsPositionsDecimal(house.tropical, 8, true)
+        : "—";
+      const siderealLongitude = tsPositionsDecimal(position, 8, true);
+      return `<tr class="positions-house-row" data-tropical-longitude="${tropicalLongitude}" data-sidereal-longitude="${siderealLongitude}">
         <td><span class="positions-object positions-house-name"><span>Cúspide<small>Casa</small></span></span></td>
         <td><span class="positions-sign">${tsPositionsIcon("sign", sign)}<span>${tsPositionsEscape(sign)} ${tsPositionsEscape(degreeText)}</span></span></td>
         <td>Casa ${tsPositionsEscape(houseNo)}</td>
@@ -2421,11 +2427,8 @@ export function sharedNatal(
         natalData.ayanamsaSystem,
       );
       const zodiacLabel = zodiacMode === "Sideral" ? "Sidereal" : "Tropical";
-      const zodiacDescription = zodiacLabel === "Sidereal" && natalData.ayanamsaSystem
-        ? `${zodiacLabel} (${natalData.ayanamsaSystem})`
-        : zodiacLabel;
       const systemDetails = [
-        `Zodiac: ${zodiacDescription}`,
+        `Zodiac: ${zodiacLabel}`,
         `House: ${natalData.houseSystem}`,
         `Coordinates: ${natalData.coordinateSystem}`,
         `Lunar Nodes: True Nodes`,
