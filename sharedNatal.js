@@ -122,6 +122,9 @@ function populateReturnForm(date, relocated = false) {
   document.getElementById("returnMinute").value = String(
     date.getUTCMinutes(),
   ).padStart(2, "0");
+  document.getElementById("returnSecond").value = String(
+    date.getUTCSeconds(),
+  ).padStart(2, "0");
   if (!relocated) {
     const natalLocation = document.getElementById("natalLocation")?.value;
     if (natalLocation) {
@@ -607,8 +610,7 @@ function getSignFromPosition(position, zodiacSystem) {
 }
 
 // Detailed MAIN chart positions table. `position` is the longitude used in the
-// selected zodiac (and may be sidereal/draconic); `tropical` is the corresponding
-// tropical ecliptic longitude supplied by the Swiss Ephemeris response.
+// selected zodiac; `tropical` is its tropical ecliptic equivalent.
 function tsPositionsEscape(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -642,6 +644,35 @@ function tsPositionsDms(value, normalize = false) {
   if (minutes >= 60) { minutes = 0; degrees += 1; }
   if (normalize && degrees >= 360) degrees = 0;
   return `${degrees}° ${String(minutes).padStart(2, "0")}′ ${String(seconds).padStart(2, "0")}″`;
+}
+
+function tsPositionsUsesLahiri(natalData) {
+  return /^tropical$/i.test(String(natalData?.ayanamsaSystem || "")) ||
+    /iau real constellations/i.test(String(natalData?.zodiacSystem || ""));
+}
+
+function tsPositionsSiderealSystemName(natalData) {
+  return tsPositionsUsesLahiri(natalData)
+    ? "Lahiri"
+    : String(natalData?.ayanamsaSystem || "selecionado");
+}
+
+function tsPositionsSiderealLongitude(tropicalLongitude, natalData) {
+  const rawOffset = tsPositionsUsesLahiri(natalData)
+    ? natalData?.lahiriAyanamsa
+    : natalData?.ayanamsa;
+  const offset = Number(rawOffset);
+  const longitude = Number(tropicalLongitude);
+  if (
+    rawOffset === undefined ||
+    rawOffset === null ||
+    rawOffset === "" ||
+    !Number.isFinite(offset) ||
+    !Number.isFinite(longitude)
+  ) {
+    return NaN;
+  }
+  return tsPositionsNormalize(longitude - offset);
 }
 
 function tsPositionsDegreeInSign(position, zodiacSystem) {
@@ -696,8 +727,8 @@ function tsPositionsExportText(panel, natalData) {
   const localDate = hasLocalDate
     ? `${String(natalData.day).padStart(2, "0")}/${String(natalData.month).padStart(2, "0")}/${natalData.year}`
     : unavailable;
-  const localTime = natalData?.hour !== undefined || natalData?.minute !== undefined
-    ? `${String(natalData.hour ?? 0).padStart(2, "0")}:${String(natalData.minute ?? 0).padStart(2, "0")}`
+  const localTime = natalData?.hour !== undefined || natalData?.minute !== undefined || natalData?.second !== undefined
+    ? `${String(natalData.hour ?? 0).padStart(2, "0")}:${String(natalData.minute ?? 0).padStart(2, "0")}:${String(natalData.second ?? 0).padStart(2, "0")}`
     : unavailable;
   const hasOffset = natalData?.utcOffset !== undefined && natalData?.utcOffset !== null && natalData.utcOffset !== "";
   const offset = Number(natalData?.utcOffset);
@@ -709,7 +740,7 @@ function tsPositionsExportText(panel, natalData) {
   if (localDate !== unavailable && hasOffset && Number.isFinite(offset)) {
     const utcDate = new Date(0);
     utcDate.setUTCFullYear(Number(natalData.year), Number(natalData.month) - 1, Number(natalData.day));
-    utcDate.setUTCHours(Number(natalData.hour ?? 0), Number(natalData.minute ?? 0), 0, 0);
+    utcDate.setUTCHours(Number(natalData.hour ?? 0), Number(natalData.minute ?? 0), Number(natalData.second ?? 0), 0);
     utcDate.setTime(utcDate.getTime() - offset * 60 * 60 * 1000);
     utcDateTime = Number.isNaN(utcDate.getTime()) ? unavailable : utcDate.toISOString().replace(".000Z", "Z");
   }
@@ -748,7 +779,7 @@ function tsPositionsExportText(panel, natalData) {
       .map(([header, value]) => `  ${header}: ${value}`);
     const longitudes = [
       `  Longitude tropical (°): ${row.dataset.tropicalLongitude || unavailable}`,
-      `  Longitude sideral (°): ${row.dataset.siderealLongitude || unavailable}`,
+      `  Longitude sideral (${tsPositionsSiderealSystemName(natalData)}) (°): ${row.dataset.siderealLongitude || unavailable}`,
     ];
     return fields.length ? [values[0], ...fields.slice(1), ...longitudes, ""] : [];
   });
@@ -844,15 +875,22 @@ function renderMainChartPositionTable(data, natalData, zodiacSystem, houseCusps)
     const speed = Number.isFinite(Number(item.speed))
       ? tsPositionsDecimal(item.speed, 8)
       : "—";
-    const tropicalLongitude = Number.isFinite(Number(item.tropical))
+    const tropicalLongitude =
+      item.tropical !== null &&
+      item.tropical !== "" &&
+      Number.isFinite(Number(item.tropical))
       ? tsPositionsDecimal(item.tropical, 8, true)
       : "—";
-    const siderealLongitude = tsPositionsDecimal(position, 8, true);
+    const siderealLongitudeValue = tsPositionsSiderealLongitude(item.tropical, natalData);
+    const siderealLongitude = Number.isFinite(siderealLongitudeValue)
+      ? tsPositionsDecimal(siderealLongitudeValue, 8, true)
+      : "—";
     objectRows.push(`<tr data-tropical-longitude="${tropicalLongitude}" data-sidereal-longitude="${siderealLongitude}">
       <td><span class="positions-object">${tsPositionsIcon("planet", item.name)}<span>${tsPositionsEscape(displayName)}${retro}<small>${tsPositionsEscape(kind)}</small></span></span></td>
       <td><span class="positions-sign">${tsPositionsIcon("sign", sign)}<span>${tsPositionsEscape(sign)} ${tsPositionsEscape(degreeText)}</span></span></td>
       <td>${tsPositionsEscape(house)}</td>
-      <td class="positions-numeric">${tsPositionsEscape(tsPositionsDecimal(position, 8, true))}°</td>
+      <td class="positions-numeric">${tsPositionsEscape(tropicalLongitude)}${tropicalLongitude !== "—" ? "°" : ""}</td>
+      <td class="positions-numeric">${tsPositionsEscape(siderealLongitude)}${siderealLongitude !== "—" ? "°" : ""}</td>
       <td class="positions-numeric">${tsPositionsEscape(latitude)}${latitude !== "—" ? "°" : ""}</td>
       <td class="positions-numeric">${tsPositionsEscape(speed)}<small>${tsPositionsEscape(tsPositionsMotion(item))}</small></td>
     </tr>`);
@@ -868,15 +906,25 @@ function renderMainChartPositionTable(data, natalData, zodiacSystem, houseCusps)
       const sign = house.sign || getSignFromPosition(position, zodiacSystem) || "—";
       const degreeInSign = tsPositionsDegreeInSign(position, zodiacSystem);
       const degreeText = Number.isFinite(degreeInSign) ? tsPositionsDms(degreeInSign) : "—";
-      const tropicalLongitude = Number.isFinite(Number(house.tropical))
+      const tropicalLongitude =
+        house.tropical !== null &&
+        house.tropical !== "" &&
+        Number.isFinite(Number(house.tropical))
         ? tsPositionsDecimal(house.tropical, 8, true)
         : "—";
-      const siderealLongitude = tsPositionsDecimal(position, 8, true);
+      const siderealLongitudeValue = tsPositionsSiderealLongitude(
+        house.tropical,
+        natalData,
+      );
+      const siderealLongitude = Number.isFinite(siderealLongitudeValue)
+        ? tsPositionsDecimal(siderealLongitudeValue, 8, true)
+        : "—";
       return `<tr class="positions-house-row" data-tropical-longitude="${tropicalLongitude}" data-sidereal-longitude="${siderealLongitude}">
         <td><span class="positions-object positions-house-name"><span>Cúspide<small>Casa</small></span></span></td>
         <td><span class="positions-sign">${tsPositionsIcon("sign", sign)}<span>${tsPositionsEscape(sign)} ${tsPositionsEscape(degreeText)}</span></span></td>
         <td>Casa ${tsPositionsEscape(houseNo)}</td>
-        <td class="positions-numeric">${tsPositionsEscape(tsPositionsDecimal(position, 8, true))}°</td>
+        <td class="positions-numeric">${tsPositionsEscape(tropicalLongitude)}${tropicalLongitude !== "—" ? "°" : ""}</td>
+        <td class="positions-numeric">${tsPositionsEscape(siderealLongitude)}${siderealLongitude !== "—" ? "°" : ""}</td>
         <td class="positions-numeric">—</td><td class="positions-numeric">—</td>
       </tr>`;
     });
@@ -897,7 +945,7 @@ function renderMainChartPositionTable(data, natalData, zodiacSystem, houseCusps)
         <p class="positions-kicker">Tabela de posições do MAIN</p>
         <h2>Posições do mapa ${tsPositionsEscape(zodiacLabel)}</h2>
         <p>${tsPositionsEscape(titleName)}${systemLine ? ` — ${tsPositionsEscape(systemLine)}` : ""}</p>
-        <p class="positions-note">Cada posição mostra o signo e grau; a longitude em graus decimais oferece a coordenada exata no zodíaco selecionado.</p>
+        <p class="positions-note">Compare as longitudes tropical e sideral lado a lado. A longitude sideral usa o ayanamsa selecionado; se o mapa estiver em Tropical, usa Lahiri como referência padrão.</p>
       </div>
       <div class="positions-summary"><span>${objectCount} objetos</span><span>${houseCount} casas</span></div>
     </div>
@@ -908,11 +956,12 @@ function renderMainChartPositionTable(data, natalData, zodiacSystem, houseCusps)
             <th>Objeto</th>
             <th title="Signo e grau dentro desse signo. 1° = 60 minutos; 1′ = 60 segundos.">Posição no signo</th>
             <th title="Setor do mapa ocupado pelo objeto; para cúspides, é a casa que começa nessa posição.">Casa</th>
-            <th title="Coordenada angular exata de 0° a 360° no zodíaco usado neste mapa.">Longitude ${zodiacLabel.toLowerCase()} (°)</th>
+            <th title="Longitude eclíptica tropical, normalizada entre 0° e 360°.">Longitude tropical (°)</th>
+            <th title="Longitude sideral calculada com o ayanamsa selecionado; mapas Tropical usam Lahiri.">Longitude sideral (${tsPositionsEscape(tsPositionsSiderealSystemName(natalData))}) (°)</th>
             <th title="Distância angular acima ou abaixo do plano da eclíptica.">Latitude eclíptica (°)</th>
             <th title="Variação da longitude por dia; o sinal indica a direção.">Velocidade (°/dia)</th>
           </tr></thead>
-          <tbody>${objectRows.join("")}${houseRows.join("") || ""}${!objectRows.length && !houseRows.length ? `<tr><td colspan="6" class="positions-empty">Nenhuma posição disponível. Calcule o mapa principal para preencher a tabela.</td></tr>` : ""}</tbody>
+          <tbody>${objectRows.join("")}${houseRows.join("") || ""}${!objectRows.length && !houseRows.length ? `<tr><td colspan="7" class="positions-empty">Nenhuma posição disponível. Calcule o mapa principal para preencher a tabela.</td></tr>` : ""}</tbody>
         </table>
       </div>
       <details class="positions-guide">
@@ -920,7 +969,8 @@ function renderMainChartPositionTable(data, natalData, zodiacSystem, houseCusps)
         <dl>
           <div><dt>Posição no signo</dt><dd>Mostra em qual signo está o objeto e sua posição dentro dele. Graus, minutos e segundos são partes do mesmo ângulo.</dd></div>
           <div><dt>Casa</dt><dd>Indica o setor do mapa ocupado pelo objeto. Nas linhas de cúspide, mostra a casa que começa naquele ponto.</dd></div>
-          <div><dt>Longitude ${zodiacLabel.toLowerCase()}</dt><dd>Coordenada exata de 0° a 360° no zodíaco usado neste mapa: ${zodiacLabel.toLowerCase()}. O valor é decimal.</dd></div>
+          <div><dt>Longitude tropical</dt><dd>Coordenada eclíptica tropical exata de 0° a 360°, apresentada em graus decimais.</dd></div>
+          <div><dt>Longitude sideral (${tsPositionsEscape(tsPositionsSiderealSystemName(natalData))})</dt><dd>Coordenada de 0° a 360° após aplicar o ayanamsa selecionado. Quando o mapa está em Tropical, a tabela usa Lahiri como referência padrão.</dd></div>
           <div><dt>Latitude eclíptica</dt><dd>Distância angular do objeto em relação ao plano da eclíptica; valores positivos e negativos ficam acima e abaixo desse plano.</dd></div>
           <div><dt>Velocidade</dt><dd>Variação diária da longitude, em graus por dia. O sinal indica a direção; “retrógrado”, “direto” ou “estacionário” facilita a leitura.</dd></div>
         </dl>
@@ -2317,7 +2367,7 @@ export function sharedNatal(
             person1Data.year || ""
           } ${person1Data.hourString || ""}:${
             person1Data.minuteString || ""
-          } (UTC ${person1Data.utcOffset})`.substring(0, maxNatalDetailsLength),
+          }:${person1Data.secondString || "00"} (UTC ${person1Data.utcOffset})`.substring(0, maxNatalDetailsLength),
           `${(person1Data.location || "").split(":")[0] || ""}`.substring(
             0,
             maxNatalDetailsLength,
@@ -2350,7 +2400,7 @@ export function sharedNatal(
             person2Data.year || ""
           } ${person2Data.hourString || ""}:${
             person2Data.minuteString || ""
-          } (UTC ${person2Data.utcOffset})`.substring(0, maxNatalDetailsLength),
+          }:${person2Data.secondString || "00"} (UTC ${person2Data.utcOffset})`.substring(0, maxNatalDetailsLength),
           `${(person2Data.location || "").split(":")[0] || ""}`.substring(
             0,
             maxNatalDetailsLength,
@@ -2397,7 +2447,7 @@ export function sharedNatal(
         // Standard single-column layout for other charts
         const birthDetails = [
           `${natalData.name}`,
-          `${natalData.day} ${natalData.month} ${natalData.year} ${natalData.hourString}:${natalData.minuteString} (UTC ${natalData.utcOffset})`,
+          `${natalData.day} ${natalData.month} ${natalData.year} ${natalData.hourString}:${natalData.minuteString}:${natalData.secondString || "00"} (UTC ${natalData.utcOffset})`,
           `${natalData.location}`,
           `${natalData.lat}, ${natalData.long}`,
         ];
@@ -8618,11 +8668,13 @@ window.generateGraphReport = function (preOpenedWindow) {
       2,
       "0",
     );
+    const startSecond = (window.graphFormData.startSecond || "00").padStart(2, "0");
     const endDay = window.graphFormData.endDay || "";
     const endMonth = window.graphFormData.endMonth || "";
     const endYear = window.graphFormData.endYear || "";
     const endHour = (window.graphFormData.endHour || "00").padStart(2, "0");
     const endMinute = (window.graphFormData.endMinute || "00").padStart(2, "0");
+    const endSecond = (window.graphFormData.endSecond || "00").padStart(2, "0");
 
     const titleGroup = document.createElementNS(
       "http://www.w3.org/2000/svg",
@@ -8657,7 +8709,7 @@ window.generateGraphReport = function (preOpenedWindow) {
     dateText.setAttribute("font-family", "Segoe UI, sans-serif");
     dateText.setAttribute("font-size", dateFontSize);
     dateText.setAttribute("fill", "#222");
-    dateText.textContent = `${startDay} ${startMonth} ${startYear} ${startHour}:${startMinute} - ${endDay} ${endMonth} ${endYear} ${endHour}:${endMinute}`;
+    dateText.textContent = `${startDay} ${startMonth} ${startYear} ${startHour}:${startMinute}:${startSecond} - ${endDay} ${endMonth} ${endYear} ${endHour}:${endMinute}:${endSecond}`;
     titleGroup.appendChild(dateText);
 
     // Insert at beginning

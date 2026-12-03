@@ -44,7 +44,7 @@ function writeDb(db) {
 function makeId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 function recent(items) { return [...items].sort((a,b) => (b.updated_at || b.created_at || '').localeCompare(a.updated_at || a.created_at || '')).slice(0, 100); }
 function norm(v) { return String(v ?? '').trim().toLowerCase(); }
-function chartKey(c) { return [c.name, c.year, c.month, c.day, c.hour, String(c.minute ?? '').padStart(2, '0'), c.location].map(norm).join('|'); }
+function chartKey(c) { return [c.name, c.year, c.month, c.day, c.hour, String(c.minute ?? '').padStart(2, '0'), String(c.second ?? '').padStart(2, '0'), c.location].map(norm).join('|'); }
 function normalizeChart(c) {
   const now = new Date().toISOString();
   return { id: c.id || makeId(), profile_type: c.profile_type || c.chart_type || 'natal', ...c, created_at: c.created_at || now, updated_at: c.updated_at || now };

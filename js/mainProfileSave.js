@@ -50,6 +50,7 @@
       year: $("natalYear")?.value || storedNatalData.year || "",
       hour: $("natalHour")?.value || storedNatalData.hour || storedNatalData.hourString || "",
       minute: $("natalMinute")?.value || storedNatalData.minute || storedNatalData.minuteString || "",
+      second: $("natalSecond")?.value || storedNatalData.second || storedNatalData.secondString || "",
       location: $("natalLocation")?.value || storedNatalData.location || "",
       lat: getHiddenValue("lat") || getHiddenValue("latitude") || storedNatalData.lat || storedNatalData.latitude || "",
       long: getHiddenValue("long") || getHiddenValue("longitude") || storedNatalData.long || storedNatalData.lon || storedNatalData.longitude || "",
@@ -90,6 +91,7 @@
     if ($("natalYear")) $("natalYear").value = snapshot.year || "";
     if ($("natalHour")) $("natalHour").value = snapshot.hour || "";
     if ($("natalMinute")) $("natalMinute").value = String(snapshot.minute || "").padStart(2, "0");
+    if ($("natalSecond")) $("natalSecond").value = String(snapshot.second || "").padStart(2, "0");
     if ($("natalLocation")) $("natalLocation").value = snapshot.location || "";
     applySavedChartGeo(snapshot);
   }

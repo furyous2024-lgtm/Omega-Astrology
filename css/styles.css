@@ -404,7 +404,7 @@ body::before {
   display: grid;
   justify-content: center;
   grid-template-rows: auto auto auto auto auto auto auto;
-  grid-template-columns: 280px 28px 1px 28px 72px 48px;
+  grid-template-columns: 280px 28px 1px 28px 1px 28px 72px 48px;
   grid-gap: 8px;
   margin-top: -12px;
 }
@@ -413,7 +413,7 @@ body::before {
   text-transform: uppercase;
   font-weight: bold;
   text-align: center;
-  grid-column: 1 / 7;
+  grid-column: 1 / 9;
   margin-bottom: 12px;
 }
 
@@ -436,7 +436,7 @@ body::before {
 }
 
 .name {
-  grid-column: 2 / 7;
+  grid-column: 2 / 9;
 }
 
 .date-label {
@@ -448,14 +448,14 @@ body::before {
 }
 
 .month {
-  grid-column: 3 / 6;
+  grid-column: 3 / 8;
   font-family: "Segoe UI", sans-serif;
   font-size: 18px;
   color: #2c3d4f;
 }
 
 .year {
-  grid-column: 6 / 7;
+  grid-column: 8 / 9;
 }
 
 .time-label {
@@ -476,10 +476,18 @@ body::before {
   grid-column: 4 / 5;
 }
 
+.time-separator-second {
+  grid-column: 5 / 6;
+}
+
+.second {
+  grid-column: 6 / 7;
+}
+
 .time-format {
   font-size: 14px;
   margin-top: 4px;
-  grid-column: 5 / 7;
+  grid-column: 7 / 9;
 }
 
 .location-label {
@@ -487,11 +495,11 @@ body::before {
 }
 
 .location {
-  grid-column: 2 / 7;
+  grid-column: 2 / 9;
 }
 
 .local-chart-location-fields {
-  grid-column: 1 / 7;
+  grid-column: 1 / 9;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 12px;
@@ -4207,7 +4215,7 @@ body.has-payment-banner #ts-install-btn {
 .positions-table-wrap { overflow: auto; max-height: 620px; }
 .positions-table {
   width: 100%;
-  min-width: 980px;
+  min-width: 1160px;
   border-collapse: separate;
   border-spacing: 0;
   color: #24334b;
@@ -4315,7 +4323,7 @@ body.has-payment-banner #ts-install-btn {
   .chart-positions-panel { width: calc(100% - 18px); margin-top: 22px; }
   .positions-header { align-items: flex-start; flex-direction: column; }
   .positions-summary { justify-content: flex-start; }
-  .positions-table { min-width: 800px; font-size: 13px; }
+  .positions-table { min-width: 1080px; font-size: 13px; }
   .positions-table thead th, .positions-table tbody td { padding: 12px 14px; }
   .positions-guide { padding: 14px 16px; }
   .positions-guide dl { grid-template-columns: 1fr; gap: 12px; }

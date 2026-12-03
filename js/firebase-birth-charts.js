@@ -85,6 +85,7 @@
       cleanText(chart.day),
       cleanText(chart.hour),
       cleanText(chart.minute).padStart(2, "0"),
+      cleanText(chart.second).padStart(2, "0"),
       normalizeText(chart.location),
       chart.utcMode === "auto" ? "auto" : "manual"
     ].join("|");
@@ -122,6 +123,7 @@
       day: chartInput.day == null ? "" : chartInput.day,
       hour: chartInput.hour == null ? "" : chartInput.hour,
       minute: chartInput.minute == null ? "0" : chartInput.minute,
+      second: chartInput.second == null ? "0" : chartInput.second,
       lat: chartInput.lat ?? chartInput.latitude ?? null,
       long: chartInput.long ?? chartInput.lon ?? chartInput.lng ?? chartInput.longitude ?? null,
       utc,
@@ -146,6 +148,7 @@
       day: data.day == null ? "" : data.day,
       hour: data.hour == null ? "" : data.hour,
       minute: data.minute == null ? "0" : data.minute,
+      second: data.second == null ? "0" : data.second,
       lat: data.lat == null ? null : data.lat,
       long: data.long == null ? null : data.long,
       utc: data.utc == null ? (data.utcOffset == null ? 0 : data.utcOffset) : data.utc,
@@ -171,7 +174,7 @@
     const q = normalizeText(query);
     if (!q) return charts.slice();
     return charts.filter((chart) => normalizeText([
-      chart.name, chart.year, chart.month, chart.day, chart.hour, chart.minute,
+      chart.name, chart.year, chart.month, chart.day, chart.hour, chart.minute, chart.second,
       chart.location, chart.lat, chart.long, chart.utc
     ].join(" ")).includes(q));
   }
@@ -324,7 +327,8 @@
       const item = document.createElement("li");
       const chartText = document.createElement("span");
       const paddedMinute = String(chart.minute == null ? 0 : chart.minute).padStart(2, "0");
-      chartText.textContent = `${chart.name} ${chart.day} ${chart.month} ${chart.year} ${chart.hour}:${paddedMinute} ${chart.location}`;
+      const paddedSecond = String(chart.second == null ? 0 : chart.second).padStart(2, "0");
+      chartText.textContent = `${chart.name} ${chart.day} ${chart.month} ${chart.year} ${chart.hour}:${paddedMinute}:${paddedSecond} ${chart.location}`;
       chartText.style.cursor = "pointer";
       chartText.addEventListener("click", async () => {
         setOverlay(true);
@@ -338,6 +342,7 @@
             Year: chart.year,
             Hour: chart.hour,
             Minute: String(chart.minute == null ? 0 : chart.minute).padStart(2, "0"),
+            Second: String(chart.second == null ? 0 : chart.second).padStart(2, "0"),
             Location: chart.location
           };
           Object.entries(fieldValues).forEach(([suffix, value]) => {
@@ -453,6 +458,7 @@
             day: data.day,
             hour: data.hour,
             minute: data.minute,
+            second: data.second,
             lat: data.lat,
             long: data.long,
             utc: data.utcOffset,

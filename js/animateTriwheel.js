@@ -53,8 +53,7 @@ document.addEventListener("DOMContentLoaded", () => {
   animateOption.text = "Animate";
   dropdown.appendChild(animateOption);
 
-  // Define the units without "second"
-  const units = ["year", "month", "day", "hour", "minute"];
+  const units = ["year", "month", "day", "hour", "minute", "second"];
   units.forEach((unit) => {
     const option = document.createElement("option");
     option.value = unit;
@@ -333,6 +332,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let year = parseInt(document.getElementById("triwheelYear").value);
     let hour = parseInt(document.getElementById("triwheelHour").value);
     let minute = parseInt(document.getElementById("triwheelMinute").value);
+    let second = parseInt(document.getElementById("triwheelSecond").value) || 0;
 
     // Convert month string to month number
     const monthNames = [
@@ -352,7 +352,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let month = monthNames.indexOf(monthStr) + 1;
 
     // Create a Date object
-    let date = new Date(year, month - 1, day, hour, minute);
+    let date = new Date(year, month - 1, day, hour, minute, second);
     // Fix for years 1-99: JavaScript interprets these as 1900-1999 by default
     if (year >= 1 && year <= 99) {
       date.setFullYear(year);
@@ -377,6 +377,9 @@ document.addEventListener("DOMContentLoaded", () => {
         break;
       case "minute":
         date.setMinutes(date.getMinutes() + adjustValue);
+        break;
+      case "second":
+        date.setSeconds(date.getSeconds() + adjustValue);
         break;
       default:
         console.error("Unknown unit:", unit);
@@ -404,6 +407,9 @@ document.addEventListener("DOMContentLoaded", () => {
     ).padStart(2, "0");
     document.getElementById("triwheelMinute").value = String(
       date.getMinutes()
+    ).padStart(2, "0");
+    document.getElementById("triwheelSecond").value = String(
+      date.getSeconds()
     ).padStart(2, "0");
 
     // Submit the form
@@ -445,6 +451,9 @@ document.addEventListener("DOMContentLoaded", () => {
     ).padStart(2, "0");
     document.getElementById("triwheelMinute").value = String(
       today.getMinutes()
+    ).padStart(2, "0");
+    document.getElementById("triwheelSecond").value = String(
+      today.getSeconds()
     ).padStart(2, "0");
 
     calculateButton.click(); // Recalculate chart

@@ -155,7 +155,7 @@
       spellcheck="false"
     />
   
-    <label for="time" class="time-label">Time (hh-mm):</label>
+    <label for="time" class="time-label">Time (hh:mm:ss):</label>
     <input
       class="hour"
       id="natalHour"
@@ -172,6 +172,8 @@
       maxlength="2"
       spellcheck="false"
     />
+    <label class="semicolon time-separator-second">:</label>
+    <input class="minute second" id="natalSecond" name="second" maxlength="2" spellcheck="false" aria-label="Seconds" />
   
     <label class="time-format">(24-hour clock)</label>
   
@@ -316,7 +318,7 @@
       spellcheck="false"
     />
   
-    <label for="time" class="time-label">Time (hh-mm):</label>
+    <label for="time" class="time-label">Time (hh:mm:ss):</label>
     <input
       class="hour"
       id="triwheelHour"
@@ -333,6 +335,8 @@
       maxlength="2"
       spellcheck="false"
     />
+    <label class="semicolon time-separator-second">:</label>
+    <input class="minute second" id="triwheelSecond" name="second" maxlength="2" spellcheck="false" aria-label="Seconds" />
   
     <label class="time-format">(24-hour clock)</label>
   
@@ -413,7 +417,7 @@
       spellcheck="false"
     />
   
-    <label for="time" class="time-label">Time (hh-mm):</label>
+    <label for="time" class="time-label">Time (hh:mm:ss):</label>
     <input
       class="hour"
       id="graphStartHour"
@@ -430,6 +434,8 @@
       maxlength="2"
       spellcheck="false"
     />
+    <label class="semicolon time-separator-second">:</label>
+    <input class="minute second" id="graphStartSecond" name="startSecond" maxlength="2" spellcheck="false" aria-label="Start time seconds" />
   
     <label class="time-format">(24-hour clock)</label>
   
@@ -468,7 +474,7 @@
       spellcheck="false"
     />
   
-    <label for="time" class="time-label">Time (hh-mm):</label>
+    <label for="time" class="time-label">Time (hh:mm:ss):</label>
     <input
       class="hour"
       id="graphEndHour"
@@ -485,6 +491,8 @@
       maxlength="2"
       spellcheck="false"
     />
+    <label class="semicolon time-separator-second">:</label>
+    <input class="minute second" id="graphEndSecond" name="endSecond" maxlength="2" spellcheck="false" aria-label="End time seconds" />
   
     <label class="time-format">(24-hour clock)</label>
   
@@ -564,7 +572,7 @@
         spellcheck="false"
       />
     
-      <label for="time" class="time-label">Time (hh-mm):</label>
+      <label for="time" class="time-label">Time (hh:mm:ss):</label>
       <input
         class="hour"
         id="triwheelHourGraph"
@@ -581,6 +589,8 @@
         maxlength="2"
         spellcheck="false"
       />
+      <label class="semicolon time-separator-second">:</label>
+      <input class="minute second" id="triwheelSecondGraph" name="second" maxlength="2" spellcheck="false" aria-label="Seconds" />
     
       <label class="time-format">(24-hour clock)</label>
     
@@ -662,7 +672,7 @@
       readonly
     />
   
-    <label for="returnHour" class="time-label">Time (hh-mm):</label>
+    <label for="returnHour" class="time-label">Time (hh:mm:ss):</label>
     <input
       class="hour readonly-input"
       id="returnHour"
@@ -680,6 +690,8 @@
       spellcheck="false"
       readonly
     />
+    <label class="semicolon time-separator-second">:</label>
+    <input class="minute second readonly-input" id="returnSecond" name="second" maxlength="2" spellcheck="false" readonly aria-label="Seconds" />
     <label class="time-format">(24-hour clock)</label>
   
     <label for="returnLocation" class="location-label">Location (city, region,
@@ -1924,6 +1936,7 @@
     <input type="hidden" id="mapRelocationYear" name="year" />
     <input type="hidden" id="mapRelocationHour" name="hour" />
     <input type="hidden" id="mapRelocationMinute" name="minute" />
+    <input type="hidden" id="mapRelocationSecond" name="second" />
     <input type="hidden" id="mapRelocationLocation" name="location" />
   </form>
 </div>
@@ -1979,7 +1992,7 @@
     spellcheck="false"
   />
 
-  <label for="time" class="time-label">Time (hh-mm):</label>
+  <label for="time" class="time-label">Time (hh:mm:ss):</label>
   <input
     class="hour"
     id="synastryHour"
@@ -1996,6 +2009,8 @@
     maxlength="2"
     spellcheck="false"
   />
+  <label class="semicolon time-separator-second">:</label>
+  <input class="minute second" id="synastrySecond" name="second" maxlength="2" spellcheck="false" aria-label="Seconds" />
 
   <label class="time-format">(24-hour clock)</label>
 
@@ -2248,7 +2263,7 @@
         <li><strong>Birth Date:</strong>
           Day, Month, Year</li>
         <li><strong>Birth Time:</strong>
-          Hour and minute in 24-hour format</li>
+          Hour, minute, and second in 24-hour format</li>
         <li><strong>Birth Location:</strong>
           City, region, country with automatic coordinate lookup</li>
         <li><strong>Chart Name:</strong>
@@ -2325,7 +2340,7 @@
       <h3>Interactive Chart Features</h3>
       <ul>
         <li><strong>Chart Animation:</strong>
-          Animate chart by hour, minute, day, month, or year for chart
+          Animate chart by second, minute, hour, day, month, or year for chart
           rectification</li>
         <li><strong>Interactive Planet Display:</strong>
           Click and examine different planets and points in your chart</li>
@@ -2430,7 +2445,7 @@
       <h3>Interactive Chart Features</h3>
       <ul>
         <li><strong>Animate Chart Option:</strong>
-          Animate by year, month, day, hour, or minute below the chart
+          Animate by year, month, day, hour, minute, or second below the chart
         </li>
         <li><strong>Interactive Planet Display:</strong>
           Click and examine different planets and points across all three wheels

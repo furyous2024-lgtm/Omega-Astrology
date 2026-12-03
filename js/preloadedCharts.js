@@ -12,6 +12,7 @@ document.addEventListener("DOMContentLoaded", function () {
   document.getElementById("natalYear").value = today.getFullYear();
   document.getElementById("natalHour").value = today.getHours().toString().padStart(2, "0");
   document.getElementById("natalMinute").value = today.getMinutes().toString().padStart(2, "0");
+  document.getElementById("natalSecond").value = today.getSeconds().toString().padStart(2, "0");
   document.getElementById("natalLocation").value =
     document.getElementById("defaultLocation")?.value.trim() ||
     "New York City, New York, United States";
@@ -27,6 +28,7 @@ document.addEventListener("DOMContentLoaded", function () {
   document.getElementById("triwheelYear").value = today.getFullYear();
   document.getElementById("triwheelHour").value = today.getHours().toString().padStart(2, "0");
   document.getElementById("triwheelMinute").value = today.getMinutes().toString().padStart(2, "0");
+  document.getElementById("triwheelSecond").value = today.getSeconds().toString().padStart(2, "0");
   document.getElementById("triwheelLocation").value =
     document.getElementById("defaultLocation")?.value.trim() ||
     "New York City, New York, United States";
@@ -43,6 +45,7 @@ document.addEventListener("DOMContentLoaded", function () {
   document.getElementById("graphStartYear").value = today.getFullYear() - 1;
   document.getElementById("graphStartHour").value = today.getHours().toString().padStart(2, "0");
   document.getElementById("graphStartMinute").value = today.getMinutes().toString().padStart(2, "0");
+  document.getElementById("graphStartSecond").value = today.getSeconds().toString().padStart(2, "0");
 
   // End date
   document.getElementById("graphEndDay").value = today.getDate();
@@ -55,6 +58,7 @@ document.addEventListener("DOMContentLoaded", function () {
   document.getElementById("graphEndYear").value = today.getFullYear() + 1;
   document.getElementById("graphEndHour").value = today.getHours().toString().padStart(2, "0");
   document.getElementById("graphEndMinute").value = today.getMinutes().toString().padStart(2, "0");
+  document.getElementById("graphEndSecond").value = today.getSeconds().toString().padStart(2, "0");
 
   // Default location
   document.getElementById("graphLocation").value =

@@ -623,14 +623,16 @@ document.getElementById("graphForm").addEventListener("submit", async function (
         monthNames.indexOf(combinedData.startMonth),
         parseInt(combinedData.startDay),
         parseInt(combinedData.startHour) || 0,
-        parseInt(combinedData.startMinute) || 0
+        parseInt(combinedData.startMinute) || 0,
+        parseInt(combinedData.startSecond) || 0
       );
       const maxDate = new Date(
         parseInt(combinedData.endYear),
         monthNames.indexOf(combinedData.endMonth),
         parseInt(combinedData.endDay),
         parseInt(combinedData.endHour) || 0,
-        parseInt(combinedData.endMinute) || 0
+        parseInt(combinedData.endMinute) || 0,
+        parseInt(combinedData.endSecond) || 0
       );
       const timeFrameInDays = (maxDate - minDate) / (1000 * 60 * 60 * 24);
 
@@ -1319,18 +1321,21 @@ document.getElementById("graphForm").addEventListener("submit", async function (
         const triwheelYear = document.getElementById("triwheelYearGraph");
         const triwheelHour = document.getElementById("triwheelHourGraph");
         const triwheelMinute = document.getElementById("triwheelMinuteGraph");
+        const triwheelSecond = document.getElementById("triwheelSecondGraph");
         if (
           triwheelDay &&
           triwheelMonth &&
           triwheelYear &&
           triwheelHour &&
-          triwheelMinute
+          triwheelMinute &&
+          triwheelSecond
         ) {
           triwheelDay.value = date.getDate().toString().padStart(2, "0");
           triwheelMonth.value = d3.timeFormat("%B")(date);
           triwheelYear.value = date.getFullYear();
           triwheelHour.value = date.getHours().toString().padStart(2, "0");
           triwheelMinute.value = date.getMinutes().toString().padStart(2, "0");
+          triwheelSecond.value = date.getSeconds().toString().padStart(2, "0");
           const triwheelLocation = document.getElementById(
             "triwheelLocationGraph"
           );
@@ -1572,6 +1577,7 @@ document.getElementById("graphPrint").addEventListener("click", function () {
         2,
         "0"
       );
+      const startSecond = (window.graphFormData.startSecond || "00").padStart(2, "0");
       const endDay = window.graphFormData.endDay || "";
       const endMonth = window.graphFormData.endMonth || "";
       const endYear = window.graphFormData.endYear || "";
@@ -1580,6 +1586,7 @@ document.getElementById("graphPrint").addEventListener("click", function () {
         2,
         "0"
       );
+      const endSecond = (window.graphFormData.endSecond || "00").padStart(2, "0");
 
       // Get current viewBox and adjust it
       const viewBox = svg.getAttribute("viewBox");
@@ -1628,7 +1635,7 @@ document.getElementById("graphPrint").addEventListener("click", function () {
       dateText.setAttribute("font-family", "Segoe UI, sans-serif");
       dateText.setAttribute("font-size", isMobile ? "14px" : "36px");
       dateText.setAttribute("fill", "#222");
-      dateText.textContent = `${startDay} ${startMonth} ${startYear} ${startHour}:${startMinute} - ${endDay} ${endMonth} ${endYear} ${endHour}:${endMinute}`;
+      dateText.textContent = `${startDay} ${startMonth} ${startYear} ${startHour}:${startMinute}:${startSecond} - ${endDay} ${endMonth} ${endYear} ${endHour}:${endMinute}:${endSecond}`;
       titleGroup.appendChild(dateText);
 
       // Insert at beginning of SVG
@@ -1796,11 +1803,13 @@ document.getElementById("graphPrint").addEventListener("click", function () {
       2,
       "0"
     );
+    const startSecond = (window.graphFormData.startSecond || "00").padStart(2, "0");
     const endDay = window.graphFormData.endDay || "";
     const endMonth = window.graphFormData.endMonth || "";
     const endYear = window.graphFormData.endYear || "";
     const endHour = (window.graphFormData.endHour || "00").padStart(2, "0");
     const endMinute = (window.graphFormData.endMinute || "00").padStart(2, "0");
+    const endSecond = (window.graphFormData.endSecond || "00").padStart(2, "0");
 
     const titleGroup = document.createElementNS(
       "http://www.w3.org/2000/svg",
@@ -1835,7 +1844,7 @@ document.getElementById("graphPrint").addEventListener("click", function () {
     dateText.setAttribute("font-family", "Segoe UI, sans-serif");
     dateText.setAttribute("font-size", dateFontSize);
     dateText.setAttribute("fill", "#222");
-    dateText.textContent = `${startDay} ${startMonth} ${startYear} ${startHour}:${startMinute} - ${endDay} ${endMonth} ${endYear} ${endHour}:${endMinute}`;
+    dateText.textContent = `${startDay} ${startMonth} ${startYear} ${startHour}:${startMinute}:${startSecond} - ${endDay} ${endMonth} ${endYear} ${endHour}:${endMinute}:${endSecond}`;
     titleGroup.appendChild(dateText);
 
     // Insert at beginning

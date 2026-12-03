@@ -86,6 +86,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const yearField = document.getElementById("returnYear");
   const hourField = document.getElementById("returnHour");
   const minuteField = document.getElementById("returnMinute");
+  const secondField = document.getElementById("returnSecond");
   const locationField = document.getElementById("returnLocation");
 
   if (natalData) {
@@ -96,6 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
     yearField.value = natalData.year || "";
     hourField.value = String(natalData.hour ?? "").padStart(2, "0");
     minuteField.value = String(natalData.minute ?? "").padStart(2, "0");
+    secondField.value = String(natalData.second ?? "").padStart(2, "0");
     const hiddenMonth = document.querySelector("input[name='month']");
     if (hiddenMonth) hiddenMonth.value = natalData.month || "";
   }
@@ -154,6 +156,7 @@ document.addEventListener("DOMContentLoaded", () => {
       year: natalData.year,
       hour: natalData.hour,
       minute: natalData.minute,
+      second: natalData.second ?? 0,
       location: locationField.value || natalData.location,
       returnOffset: newOffset,
       form: "return",
@@ -189,6 +192,7 @@ document.addEventListener("DOMContentLoaded", () => {
       yearField.value = String(date.year);
       hourField.value = String(date.hour).padStart(2, "0");
       minuteField.value = String(date.minute).padStart(2, "0");
+      secondField.value = String(date.second ?? 0).padStart(2, "0");
       if (errorContainer) errorContainer.textContent = "";
 
       requestAnimationFrame(() => calculateButton.click());

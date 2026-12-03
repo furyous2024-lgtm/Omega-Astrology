@@ -739,6 +739,7 @@ function ensureStartupChartFields() {
   const year = String(now.getFullYear());
   const hour = String(now.getHours()).padStart(2, "0");
   const minute = String(now.getMinutes()).padStart(2, "0");
+  const second = String(now.getSeconds()).padStart(2, "0");
   const fallbackLocation =
     document.getElementById("defaultLocation")?.value?.trim() ||
     "New York City, New York, United States";
@@ -750,23 +751,27 @@ function ensureStartupChartFields() {
     natalYear: year,
     natalHour: hour,
     natalMinute: minute,
+    natalSecond: second,
     natalLocation: fallbackLocation,
     triwheelDay: day,
     triwheelMonth: month,
     triwheelYear: year,
     triwheelHour: hour,
     triwheelMinute: minute,
+    triwheelSecond: second,
     triwheelLocation: fallbackLocation,
     graphStartDay: day,
     graphStartMonth: month,
     graphStartYear: String(now.getFullYear() - 1),
     graphStartHour: hour,
     graphStartMinute: minute,
+    graphStartSecond: second,
     graphEndDay: day,
     graphEndMonth: month,
     graphEndYear: String(now.getFullYear() + 1),
     graphEndHour: hour,
     graphEndMinute: minute,
+    graphEndSecond: second,
     graphLocation: fallbackLocation,
   };
 

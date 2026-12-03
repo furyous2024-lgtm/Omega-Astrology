@@ -454,6 +454,7 @@ async function fetchAstrocartography(natal, planets) {
       year: parseInt(natal.year, 10),
       hour: parseInt(natal.hour, 10),
       minute: parseInt(natal.minute, 10),
+      second: parseInt(natal.second, 10) || 0,
       location: natal.location,
       selectedZodiacSystem: zodiacSystem,
       selectedCoordinateSystem: coordinateSystem,
@@ -897,6 +898,7 @@ function populateRelocationForm(natal, lat, lon) {
   document.getElementById("mapRelocationYear").value = natal.year;
   document.getElementById("mapRelocationHour").value = natal.hour;
   document.getElementById("mapRelocationMinute").value = natal.minute;
+  document.getElementById("mapRelocationSecond").value = natal.second || 0;
   document.getElementById("mapRelocationLocation").value =
     "Map Click: " + lat.toFixed(4) + ", " + lon.toFixed(4);
 }

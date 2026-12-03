@@ -155,7 +155,7 @@
   /* Scale down form grid proportionally */
   .form {
     font-size: 18px;
-    grid-template-columns: 180px 26px 1px 26px 60px 42px;
+    grid-template-columns: 180px 26px 1px 26px 1px 26px 60px 42px;
     grid-gap: 8px;
   }
 
@@ -201,7 +201,7 @@
   /* Scale down form grid even more */
   .form {
     /* font-size: 14px; */
-    grid-template-columns: 80px 26px 1px 26px 55px 44px;
+    grid-template-columns: 80px 26px 1px 26px 1px 26px 55px 44px;
     grid-gap: 6px;
   }
 

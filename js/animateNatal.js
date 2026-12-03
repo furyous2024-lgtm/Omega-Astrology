@@ -48,7 +48,7 @@ document.addEventListener("DOMContentLoaded", () => {
   animateOption.text = "Animate";
   dropdown.appendChild(animateOption);
 
-  const units = ["year", "month", "day", "hour", "minute"];
+  const units = ["year", "month", "day", "hour", "minute", "second"];
   units.forEach((unit) => {
     const option = document.createElement("option");
     option.value = unit;
@@ -82,6 +82,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let year = parseInt(document.getElementById("natalYear").value);
     let hour = parseInt(document.getElementById("natalHour").value);
     let minute = parseInt(document.getElementById("natalMinute").value);
+    let second = parseInt(document.getElementById("natalSecond").value) || 0;
 
     const monthNames = [
       "January",
@@ -99,7 +100,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ];
     let month = monthNames.indexOf(monthStr) + 1;
 
-    let date = new Date(year, month - 1, day, hour, minute);
+    let date = new Date(year, month - 1, day, hour, minute, second);
     // Fix for years 1-99: JavaScript interprets these as 1900-1999 by default
     if (year >= 1 && year <= 99) {
       date.setFullYear(year);
@@ -122,6 +123,9 @@ document.addEventListener("DOMContentLoaded", () => {
         break;
       case "minute":
         date.setMinutes(date.getMinutes() + adjustValue);
+        break;
+      case "second":
+        date.setSeconds(date.getSeconds() + adjustValue);
         break;
       default:
         console.error("Unknown unit:", unit);
@@ -147,6 +151,9 @@ document.addEventListener("DOMContentLoaded", () => {
     ).padStart(2, "0");
     document.getElementById("natalMinute").value = String(
       date.getMinutes()
+    ).padStart(2, "0");
+    document.getElementById("natalSecond").value = String(
+      date.getSeconds()
     ).padStart(2, "0");
 
     calculateButton.click();
@@ -190,6 +197,9 @@ document.addEventListener("DOMContentLoaded", () => {
     ).padStart(2, "0");
     document.getElementById("natalMinute").value = String(
       today.getMinutes()
+    ).padStart(2, "0");
+    document.getElementById("natalSecond").value = String(
+      today.getSeconds()
     ).padStart(2, "0");
     document.getElementById("natalLocation").value =
       document.getElementById("defaultLocation")?.value.trim() ||

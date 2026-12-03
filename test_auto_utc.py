@@ -64,6 +64,37 @@ class AutomaticUtcTests(unittest.TestCase):
         self.assertEqual(result["utcOffset"], -4)
         self.assertEqual(result["timezone"], "America/New_York")
 
+    def test_julian_day_includes_seconds(self):
+        request = {
+            "year": 2000,
+            "month": 1,
+            "day": 1,
+            "hour": 12,
+            "minute": 0,
+            "second": 37,
+            "utcOffset": 0,
+        }
+        with_seconds = SERVICE.julday_from_request(request)
+        without_seconds = SERVICE.julday_from_request({**request, "second": 0})
+
+        self.assertAlmostEqual((with_seconds - without_seconds) * 86400, 37, places=3)
+
+    def test_graph_date_includes_seconds(self):
+        request = {
+            "startYear": 2000,
+            "startMonth": 1,
+            "startDay": 1,
+            "startHour": 12,
+            "startMinute": 0,
+            "startSecond": 37,
+        }
+        with_seconds = SERVICE.graph_date_jd(request, "start", 0)
+        without_seconds = SERVICE.graph_date_jd(
+            {**request, "startSecond": 0}, "start", 0
+        )
+
+        self.assertAlmostEqual((with_seconds - without_seconds) * 86400, 37, places=3)
+
     def test_bce_chart_calculation_uses_automatic_utc(self):
         request = self.resolve(-7, 8, 21, 12, 0, 40.7128, -74.006)
         result = SERVICE.calculate_payload(request)

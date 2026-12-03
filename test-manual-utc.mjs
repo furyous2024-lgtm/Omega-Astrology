@@ -118,6 +118,7 @@ const swissResponse = {
   success: true,
   julianDay: 2451545,
   ayanamsa: 0,
+  ayanamsaValues: { Lahiri: 24 },
   positions: Object.fromEntries(
     chartObjects.map((name, index) => [
       name,
@@ -133,12 +134,14 @@ const swissResponse = {
   utcMode: "manual",
 };
 let swissRequestCount = 0;
-globalThis.fetch = async (url) => {
+let submittedSwissPayload;
+globalThis.fetch = async (url, options = {}) => {
   if (url === "/data/cities.json") {
     return { ok: true, status: 200, async json() { return []; } };
   }
   if (String(url).includes("/api/swiss-ephemeris")) {
     swissRequestCount += 1;
+    submittedSwissPayload = JSON.parse(options.body);
     await new Promise((resolve) => setTimeout(resolve, 25));
     return {
       ok: true,
@@ -155,6 +158,7 @@ const chartRequest = {
   year: 2000,
   hour: 12,
   minute: 0,
+  second: 37,
   location: fields.location.value,
   lat: -23.5505,
   long: -46.6333,
@@ -167,7 +171,10 @@ const [natalChart, compositeBlankChart] = await Promise.all([
   requestSwissChart({ ...chartRequest, form: "compositeBlank" }, form),
 ]);
 assert.equal(swissRequestCount, 1);
+assert.equal(submittedSwissPayload.second, 37);
 assert.equal(natalChart.length, compositeBlankChart.length);
+assert.equal(natalChart[0].second, 37);
+assert.equal(natalChart[0].lahiriAyanamsa, 24);
 
 const savedDocuments = [];
 const birthCharts = {
@@ -208,6 +215,7 @@ await window.TrueSkyFirebaseCharts.save({
   day: 1,
   hour: 12,
   minute: 0,
+  second: 37,
   lat: -23.5505,
   long: -46.6333,
   utc: request.utcOffset,
@@ -218,6 +226,7 @@ await window.TrueSkyFirebaseCharts.save({
 assert.equal(savedDocuments.length, 1);
 assert.equal(savedDocuments[0].utc, -3.5);
 assert.equal(savedDocuments[0].utcMode, "manual");
+assert.equal(savedDocuments[0].second, 37);
 assert.equal("timezone" in savedDocuments[0], false);
 
 await window.TrueSkyFirebaseCharts.save({

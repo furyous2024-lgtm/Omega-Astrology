@@ -1024,6 +1024,7 @@ def calculate_return_date(req):
             'day': local_date.day,
             'hour': local_date.hour,
             'minute': local_date.minute,
+            'second': local_date.second,
         },
     }
 
@@ -1260,6 +1261,7 @@ def graph_date_jd(req, prefix, utc_offset):
         'day': parse_int_field(req, [prefix + 'Day'], min_value=1, max_value=31),
         'hour': parse_float_field(req, [prefix + 'Hour'], default=0),
         'minute': parse_float_field(req, [prefix + 'Minute'], default=0),
+        'second': parse_float_field(req, [prefix + 'Second'], default=0),
         'utcOffset': utc_offset,
     }
     return julday_from_request(date_req)

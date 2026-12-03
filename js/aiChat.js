@@ -2064,6 +2064,7 @@ function gatherChartContext() {
       year: document.getElementById("triwheelYear")?.value || null,
       hour: document.getElementById("triwheelHour")?.value || null,
       minute: document.getElementById("triwheelMinute")?.value || null,
+      second: document.getElementById("triwheelSecond")?.value || null,
     },
     progressedPlanets: markDisabledAspectPlanets(
       stripForAI(
