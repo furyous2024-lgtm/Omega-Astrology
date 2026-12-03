@@ -1005,7 +1005,7 @@ if (saveFirebaseSettingsButton) {
     const name = document.getElementById("settingsName")?.value.trim() || "My Preferences";
     button.disabled = true;
     button.textContent = "Saving Settings...";
-    setFirebaseSettingsStatus("Salvando o preset e as preferências da conta…", "info");
+    setFirebaseSettingsStatus("Salvando suas configurações…", "info");
 
     let settingsJson;
     try {
@@ -1036,14 +1036,14 @@ if (saveFirebaseSettingsButton) {
     }
 
     if (localResult.saved && cloudResult.saved) {
-      setFirebaseSettingsStatus("Preset e preferências salvos neste dispositivo e sincronizados no Firebase.", "success");
+      setFirebaseSettingsStatus("Configurações salvas e sincronizadas com o Firebase.", "success");
     } else if (localResult.saved && cloudResult.error) {
-      setFirebaseSettingsStatus("Preset salvo neste dispositivo. Firebase: " + (cloudResult.error.message || "não foi possível sincronizar."), "warning");
+      setFirebaseSettingsStatus("Configurações salvas neste dispositivo, mas não sincronizadas com o Firebase: " + (cloudResult.error.message || "não foi possível sincronizar."), "warning");
     } else if (cloudResult.saved && !localResult.saved) {
-      setFirebaseSettingsStatus("Preset e preferências salvos no Firebase, mas a cópia local falhou: " + (localResult.error?.message || "erro de armazenamento."), "warning");
+      setFirebaseSettingsStatus("Configurações sincronizadas com o Firebase, mas não salvas neste dispositivo: " + (localResult.error?.message || "erro de armazenamento."), "warning");
     } else {
       const errors = [localResult.error?.message, cloudResult.error?.message].filter(Boolean);
-      setFirebaseSettingsStatus("Não foi possível salvar todas as configurações: " + (errors.join(" | ") || "erro desconhecido"), "error");
+      setFirebaseSettingsStatus("Não foi possível salvar as configurações: " + (errors.join(" | ") || "erro desconhecido"), "error");
     }
 
     const status = document.getElementById("settingsFirebaseStatus");

@@ -620,6 +620,18 @@ body::before {
   text-align: center;
 }
 
+#natalForm > .errorMessage {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 /* Location suggestion box */
 .suggestions-box {
   position: absolute;
@@ -4334,10 +4346,24 @@ body.has-payment-banner #ts-install-btn {
 .positions-export-status { color: #526173; font-size: 13px; }
 .positions-export-status[data-state="success"] { color: #17623a; }
 .positions-export-status[data-state="error"] { color: #9c2e2e; }
-.settings-firebase-status { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: #526173; }
-.settings-firebase-status[data-state="success"] { color: #17623a; }
-.settings-firebase-status[data-state="warning"] { color: #805d19; }
-.settings-firebase-status[data-state="error"] { color: #9c2e2e; }
+.settings-form > .settings-firebase-status {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 2px 0 0;
+  padding: 10px 14px;
+  border: 1px solid #efc4c4;
+  border-radius: 10px;
+  background: #fff5f5;
+  color: #a12626;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.settings-form > .settings-firebase-status:empty { display: none; }
 @media (max-width: 760px) {
   .chart-positions-panel { width: calc(100% - 18px); margin-top: 22px; }
   .positions-header { align-items: flex-start; flex-direction: column; }

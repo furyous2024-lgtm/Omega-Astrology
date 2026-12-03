@@ -1893,7 +1893,6 @@
   </div>
 
   <p class="errorMessageSettings" aria-live="polite"></p>
-  <p id="settingsFirebaseStatus" aria-live="polite" style="margin-top: 6px;"></p>
   <p class="errorMessage" aria-live="polite" style="margin-top: -28px;"></p>
 
   <button class="calculate" id="settingsSave" type="button">Save Settings</button>
@@ -1902,6 +1901,13 @@
     Saving</button>
   <button class="calculate" id="settingsApplyDefaults" type="button">Apply
     Default Settings</button>
+  <p
+    class="settings-firebase-status"
+    id="settingsFirebaseStatus"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+  ></p>
 </form>
 
 <script src="./js/saveLoadSettings.js"></script></div>
