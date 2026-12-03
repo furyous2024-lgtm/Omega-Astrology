@@ -33,6 +33,7 @@
   function isIauReal13(value) {
     const key = zodiacKey(value);
     return (
+      key === "freeza" ||
       key === "iau13" ||
       key === "iaureal13" ||
       key === "iau13real" ||
@@ -49,9 +50,13 @@
     if (!zodiacSelect || !ayanamsaSelect) return;
 
     if (isIauReal13(zodiacSelect.value)) {
+      const ayanamsaChanged = ayanamsaSelect.value !== "Tropical";
       ayanamsaSelect.value = "Tropical";
-      ayanamsaSelect.disabled = false;
-      ayanamsaSelect.title = "Constelações reais IAU usam longitude tropical 0° de ayanamsa; as fronteiras oficiais IAU permanecem fixas na data.";
+      ayanamsaSelect.disabled = true;
+      ayanamsaSelect.title = "Freeza usa ayanamsa Tropical (0°); a seleção de ayanamsa fica bloqueada.";
+      if (ayanamsaChanged) {
+        ayanamsaSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      }
     } else {
       ayanamsaSelect.disabled = false;
       if (isEqual13(zodiacSelect.value)) {

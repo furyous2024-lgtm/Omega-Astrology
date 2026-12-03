@@ -14,7 +14,12 @@ window.TrueSkyWheelSvgs = {
 window.getTrueSkyWheelSvg = function getTrueSkyWheelSvg(form, zodiacSystem) {
   const normalizedForm = String(form || "natal").toLowerCase();
   const normalizedZodiac = String(zodiacSystem || "").toLowerCase();
-  const key = normalizedZodiac.includes("midpoint") || normalizedZodiac.includes("13") || normalizedZodiac.includes("iau")
+  const usesMidpointWheel =
+    normalizedZodiac.includes("midpoint") ||
+    normalizedZodiac.includes("13") ||
+    normalizedZodiac.includes("iau") ||
+    normalizedZodiac === "freeza";
+  const key = usesMidpointWheel
     ? "midpoint"
     : "tropical";
   return window.TrueSkyWheelSvgs?.[normalizedForm]?.[key] || window.TrueSkyWheelSvgs?.natal?.[key];

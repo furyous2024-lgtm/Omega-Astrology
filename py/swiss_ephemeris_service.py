@@ -104,10 +104,15 @@ PISTAK_0_ARIES_60_JD_TT = 1743053.8180430592
 PISTAK_23_03_68_BC_NAME = 'Pistak 23/03/68A.C'
 PISTAK_23_03_68_BC_KEY = PISTAK_23_03_68_BC_NAME.lower()
 PISTAK_23_03_68_BC_JD_TT = 1696668.0674648974
-IAU_REAL_CONSTELLATIONS_NAME = 'IAU Real Constellations'
+IAU_REAL_CONSTELLATIONS_NAME = 'Freeza'
 IAU_REAL_CONSTELLATIONS_KEY = IAU_REAL_CONSTELLATIONS_NAME.lower()
+IAU_REAL_CONSTELLATIONS_LEGACY_KEY = 'iau real constellations'
 # J2000 tropical ecliptic longitude of the IAU Pisces/Aries boundary.
 IAU_ARIES_BOUNDARY_J2000 = 28.684998579323292
+
+def is_iau_real_constellations(value):
+    zodiac = str(value or '').strip().lower()
+    return zodiac == IAU_REAL_CONSTELLATIONS_KEY or IAU_REAL_CONSTELLATIONS_LEGACY_KEY in zodiac
 
 def pistak_0_aries_60_ayanamsa(jd_ut):
     swe.set_sid_mode(swe.SIDM_USER, PISTAK_0_ARIES_60_JD_TT, 0.0)
@@ -492,7 +497,7 @@ def point_with_latitude(jd, body, ayan, flags=None):
 
 def resolve_ayanamsa(req, jd):
     zodiac = str(req.get('selectedZodiacSystem') or req.get('zodiacSystem') or 'Tropical').strip().lower()
-    if 'iau real constellations' in zodiac:
+    if is_iau_real_constellations(zodiac):
         return 0.0
     selected_ayanamsa = str(
         req.get('selectedAyanamsaSystem') or req.get('ayanamsaSystem') or ''
@@ -530,7 +535,10 @@ def resolve_ayanamsa(req, jd):
             return true_sidereal_custom_ayanamsa(jd, MESARTHIM_J2000)
         if ayanamsa_name == ASHWINI_NAME.lower():
             return true_sidereal_custom_ayanamsa(jd, ASHWINI_J2000)
-        if ayanamsa_name == IAU_REAL_CONSTELLATIONS_KEY:
+        if ayanamsa_name in (
+            IAU_REAL_CONSTELLATIONS_KEY,
+            IAU_REAL_CONSTELLATIONS_LEGACY_KEY,
+        ):
             return iau_real_constellations_ayanamsa(jd)
         mode = AYANAMSA_MODES.get(ayanamsa_name)
         if mode is None:
@@ -539,7 +547,7 @@ def resolve_ayanamsa(req, jd):
         return signed_angle(swe.get_ayanamsa_ut(jd))
 
     # Older clients used the zodiac field for both wheel and ayanamsa selection.
-    if zodiac == IAU_REAL_CONSTELLATIONS_KEY:
+    if is_iau_real_constellations(zodiac):
         return 0.0
     if zodiac == '13 equal':
         swe.set_sid_mode(swe.SIDM_GALCENT_0SAG)
@@ -1123,7 +1131,7 @@ def calculate_astrocartography(req):
             }
             for index, name in enumerate(equal_signs)
         ]
-    elif zodiac_key == 'iau real constellations':
+    elif is_iau_real_constellations(zodiac_key):
         signs = [
             {'name': name, 'sidLon': start}
             for name, start in [
@@ -1415,7 +1423,7 @@ def graph_station_events(jds, positions, planet_names, utc_offset, planet_field)
 def graph_sign_name(position, req):
     names = list(SIGNS)
     system = str(req.get('selectedZodiacSystem') or 'Tropical').strip().lower()
-    if system == 'iau real constellations':
+    if is_iau_real_constellations(system):
         boundaries = [
             ('Aries', 0), ('Taurus', 19.7267), ('Gemini', 56.5838),
             ('Cancer', 86.0378), ('Leo', 103.1872), ('Virgo', 141.6068),

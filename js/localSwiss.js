@@ -510,6 +510,9 @@ export async function prepareSwissRequest(request, form = null) {
     ayanamsaSelect?.value ||
     natal.ayanamsaSystem ||
     "Tropical";
+  if (isIauConstellationSystem(payload.selectedZodiacSystem)) {
+    payload.selectedAyanamsaSystem = "Tropical";
+  }
   payload.customAyanamsaValue =
     Number(payload.customAyanamsaValue ??
       document.getElementById("customAyanamsaValue")?.value ??
@@ -630,7 +633,8 @@ function isEqual13System(value) {
 }
 
 function isIauConstellationSystem(value) {
-  return normalize(value).includes("iau real constellations");
+  const system = normalize(value);
+  return system === "freeza" || system.includes("iau real constellations");
 }
 
 async function getAstronomyLibrary() {

@@ -681,11 +681,28 @@ function writeLocalPreferences(uid, settingsName, settingsJson) {
   return record;
 }
 
-function setFirebaseSettingsStatus(message, type = "info") {
+function setFirebaseSettingsStatus(message, type = "info", delay = 6000) {
   const status = document.getElementById("settingsFirebaseStatus");
   if (!status) return;
+  if (status._trueSkyClearTimer) {
+    clearTimeout(status._trueSkyClearTimer);
+    status._trueSkyClearTimer = null;
+  }
   status.textContent = message || "";
   status.dataset.state = type;
+  if (!message) {
+    delete status.dataset.state;
+    return;
+  }
+  if (delay > 0) {
+    status._trueSkyClearTimer = setTimeout(() => {
+      if (status.textContent === message) {
+        status.textContent = "";
+        delete status.dataset.state;
+      }
+      status._trueSkyClearTimer = null;
+    }, delay);
+  }
 }
 
 const EXPLICIT_SETTINGS_MARKER = "__trueSkyExplicitlySaved";
@@ -1005,7 +1022,7 @@ if (saveFirebaseSettingsButton) {
     const name = document.getElementById("settingsName")?.value.trim() || "My Preferences";
     button.disabled = true;
     button.textContent = "Saving Settings...";
-    setFirebaseSettingsStatus("Salvando suas configurações…", "info");
+    setFirebaseSettingsStatus("Salvando suas configurações…", "info", 0);
 
     let settingsJson;
     try {
@@ -1343,7 +1360,10 @@ function loadSettingsIntoForm(settings) {
     `select[name="ayanamsaSystem"]`,
   );
   const savedSystemSettings = settings.systemSettings || {};
-  const savedZodiac = savedSystemSettings.zodiacSystem || "Tropical";
+  const savedZodiacRaw = savedSystemSettings.zodiacSystem || "Tropical";
+  const savedZodiac = savedZodiacRaw === "IAU Real Constellations"
+    ? "Freeza"
+    : savedZodiacRaw;
   const zodiacOptions = Array.from(zodiacSelect?.options || []).map(
     (option) => option.value,
   );
@@ -1364,6 +1384,9 @@ function loadSettingsIntoForm(settings) {
     "Ayanamsa Personalizado 5": "Ayanamsa Juliana",
   };
   ayanamsaValue = legacyAyanamsaNames[ayanamsaValue] || ayanamsaValue;
+  if (ayanamsaValue === "IAU Real Constellations") {
+    ayanamsaValue = "Freeza";
+  }
   if (ayanamsaValue === "TRUE SIDEREAL-M Midpoint") {
     ayanamsaValue = "Midpoint";
   }
@@ -1379,7 +1402,9 @@ function loadSettingsIntoForm(settings) {
   if (!ayanamsaValue && savedZodiac === "Pistak 0 Áries 60 d.C.") {
     ayanamsaValue = "Pistak 22/03/60D.C";
   }
-  if (!ayanamsaValue && legacyAyanamsa) {
+  if (!ayanamsaValue && savedZodiac === "Freeza") {
+    ayanamsaValue = "Freeza";
+  } else if (!ayanamsaValue && legacyAyanamsa) {
     ayanamsaValue = savedZodiac;
   } else if (!ayanamsaValue && savedZodiac === "13 Equal") {
     ayanamsaValue = "Galact. Center = 0 Sag";
@@ -1393,6 +1418,7 @@ function loadSettingsIntoForm(settings) {
       ? ayanamsaValue
       : "Tropical";
   }
+  window.syncIau13Ayanamsa?.();
   const customAyanamsaInput = document.getElementById("customAyanamsaValue");
   if (customAyanamsaInput) {
     const savedCustomValue = Number(savedSystemSettings.customAyanamsaValue);

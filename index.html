@@ -1324,19 +1324,16 @@
     Zodiac system:
   </label>
   <select name="zodiacSystem">
-    <option value="Tropical" selected>Tropical (12 signos)</option>
-    <option value="13 Equal">Igual (13 signos)</option>
-    <option value="Midpoint">Pontos médios (13 signos)</option>
-    <option value="IAU Real Constellations">Constelações reais IAU (13 signos)</option>
+    <option value="Tropical" selected>Tropical (12)</option>
+    <option value="13 Equal">EQUAL (13)</option>
+    <option value="Midpoint">MIDPOINT (13)</option>
+    <option value="Freeza">TRUE SIDEREAL (13)</option>
   </select>
 
   <label class="type-icon">
     Ayanamsa:
   </label>
-  <select
-    name="ayanamsaSystem"
-    title="Constelações reais IAU usam longitude tropical 0° de ayanamsa; as fronteiras oficiais IAU permanecem fixas na data."
-  >
+  <select name="ayanamsaSystem">
     <option value="Tropical" selected>Tropical</option>
     <option value="J2000">J2000</option>
     <option value="Pistak 22/03/60D.C">Pistak 1 22/03/60D.C</option>
@@ -1397,7 +1394,7 @@
     <option value="Ayanamsa Livre">Graus Livres (°)</option>
     <option value="Ayanamsa GMS">Valor G.M.S.</option>
     <option value="Ayanamsa Juliana">Valor Data Juliana</option>
-    <option value="IAU Real Constellations">Pistak 0</option>
+    <option value="Freeza">REAL</option>
   </select>
 
   <label id="customAyanamsaLabel" class="type-icon" for="customAyanamsaValue" hidden>
@@ -3396,7 +3393,7 @@
         <li><strong>13 Equal:</strong> divides the ecliptic into 13 equal
           signs of 360/13 degrees, with Ophiuchus as sign 13 and the Galactic
           Center at 0° Sagittarius</li>
-        <li><strong>IAU Real Constellations:</strong> applies the selected
+        <li><strong>Freeza:</strong> applies the selected
           ayanamsa to the chart positions. Tropical uses 0° ayanamsa, while the
           official IAU constellation boundaries remain fixed on the chart date</li>
       </ul>
