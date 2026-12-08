@@ -137,7 +137,19 @@ let swissRequestCount = 0;
 let submittedSwissPayload;
 globalThis.fetch = async (url, options = {}) => {
   if (url === "/data/cities.json") {
-    return { ok: true, status: 200, async json() { return []; } };
+    return {
+      ok: true,
+      status: 200,
+      async json() {
+        return [{
+          name: "Test City",
+          region: "Test Region",
+          country: "Testland",
+          lat: 12.5,
+          lon: 45.25,
+        }];
+      },
+    };
   }
   if (String(url).includes("/api/swiss-ephemeris")) {
     swissRequestCount += 1;
@@ -151,6 +163,28 @@ globalThis.fetch = async (url, options = {}) => {
   }
   throw new Error(`Unexpected request: ${url}`);
 };
+fields.location.value = "Test City, Test Region, Testland";
+fields.lat.value = "91";
+fields.long.value = "181";
+fields.lat.dataset.manual = "true";
+fields.long.dataset.manual = "true";
+fields.useCoordinates.checked = true;
+const cityRequest = await prepareSwissRequest({
+  location: fields.location.value,
+  lat: 91,
+  long: 181,
+  utcOffset: -3.5,
+  utcMode: "manual",
+}, form);
+assert.equal(cityRequest.location, "Test City, Test Region, Testland");
+assert.equal(cityRequest.lat, 12.5);
+assert.equal(cityRequest.long, 45.25);
+fields.location.value = "-23.5505, -46.6333";
+fields.lat.value = "-23.5505";
+fields.long.value = "-46.6333";
+fields.lat.dataset.manual = "true";
+fields.long.dataset.manual = "true";
+fields.useCoordinates.checked = false;
 const chartRequest = {
   name: "Shared request test",
   day: 1,

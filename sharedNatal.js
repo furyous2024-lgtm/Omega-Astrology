@@ -566,14 +566,15 @@ function zodiacBoundariesFor(zodiacSystem) {
   if (String(zodiacSystem || "").toLowerCase().includes("13 equal")) {
     return EQUAL_13_SIGN_BOUNDARIES;
   }
-  if (
-    String(zodiacSystem || "")
-      .toLowerCase()
-      .includes("iau real constellations")
-  ) {
+  if (isRealConstellationZodiac(zodiacSystem)) {
     return window.currentZodiacBoundaries || null;
   }
   return null;
+}
+
+function isRealConstellationZodiac(zodiacSystem) {
+  const system = String(zodiacSystem || "").trim().toLowerCase();
+  return system === "freeza" || system.includes("iau real constellations");
 }
 
 function zodiacSignAt(position, boundaries) {
@@ -648,7 +649,7 @@ function tsPositionsDms(value, normalize = false) {
 
 function tsPositionsUsesLahiri(natalData) {
   return /^tropical$/i.test(String(natalData?.ayanamsaSystem || "")) ||
-    /iau real constellations/i.test(String(natalData?.zodiacSystem || ""));
+    isRealConstellationZodiac(natalData?.zodiacSystem);
 }
 
 function tsPositionsSiderealSystemName(natalData) {
@@ -716,7 +717,7 @@ function tsPositionsMotion(item) {
 }
 
 function tsPositionsZodiacLabel(zodiacSystem, ayanamsaSystem) {
-  if (/iau real constellations/i.test(String(zodiacSystem || ""))) return "Tropical";
+  if (isRealConstellationZodiac(zodiacSystem)) return "Tropical";
   return /^tropical$/i.test(String(ayanamsaSystem || "Tropical").trim()) ? "Tropical" : "Sideral";
 }
 
@@ -784,7 +785,7 @@ function tsPositionsExportText(panel, natalData) {
     return fields.length ? [values[0], ...fields.slice(1), ...longitudes, ""] : [];
   });
   return [
-    "TRUE SKY | POSIÇÕES DO MAPA",
+    "| POSIÇÕES DO MAPA",
     "",
     ...metadata,
     "",

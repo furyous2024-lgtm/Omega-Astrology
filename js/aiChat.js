@@ -1295,7 +1295,8 @@ const EQUAL_13_BOUNDARIES = EQUAL_13_SIGN_ORDER.map((sign, index) => ({
 }));
 
 function isIauRealConstellationSystem(zodiacSystem) {
-  return String(zodiacSystem || "").toLowerCase().includes("iau");
+  const system = String(zodiacSystem || "").trim().toLowerCase();
+  return system === "freeza" || system.includes("iau");
 }
 
 function iauRealBoundaries() {

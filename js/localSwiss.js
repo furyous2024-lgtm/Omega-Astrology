@@ -420,11 +420,11 @@ export async function prepareSwissRequest(request, form = null) {
 
   const latitudeField = form?.querySelector('[name="lat"]');
   const longitudeField = form?.querySelector('[name="long"]');
-  const manuallyEditedCoordinates = latitudeField?.dataset.manual === "true" && longitudeField?.dataset.manual === "true";
-  // A bare coordinate pair takes precedence even if the checkbox was not checked.
-  const manualCoordinates = useCoordinates || !!customCoordinates || manuallyEditedCoordinates || (!hasCoordinateToggle && (
+  const manuallyEditedCoordinates = !hasCoordinateToggle && (
     latitudeField?.dataset.manual === "true" || longitudeField?.dataset.manual === "true"
-  ));
+  );
+  // A bare coordinate pair takes precedence even if the checkbox was not checked.
+  const manualCoordinates = useCoordinates || !!customCoordinates || manuallyEditedCoordinates;
   const sameLocationAsNatal = normalize(location) === normalize(natal.location);
   const useCityCoordinates = city && !manualCoordinates;
   const lat = useCityCoordinates
@@ -510,6 +510,9 @@ export async function prepareSwissRequest(request, form = null) {
     ayanamsaSelect?.value ||
     natal.ayanamsaSystem ||
     "Tropical";
+  if (isIauConstellationSystem(payload.selectedZodiacSystem)) {
+    payload.selectedAyanamsaSystem = "Tropical";
+  }
   payload.customAyanamsaValue =
     Number(payload.customAyanamsaValue ??
       document.getElementById("customAyanamsaValue")?.value ??
@@ -630,7 +633,8 @@ function isEqual13System(value) {
 }
 
 function isIauConstellationSystem(value) {
-  return normalize(value).includes("iau real constellations");
+  const system = normalize(value);
+  return system === "freeza" || system.includes("iau real constellations");
 }
 
 async function getAstronomyLibrary() {
@@ -1292,7 +1296,7 @@ export function setupLocalLocationFields() {
     longitudeInput.dataset.manual = "false";
   }
 
-  async function resolveLocation(form, locationInput, fields, options = {}) {
+  async function resolveLocation(locationInput, fields) {
     const resolutionToken = (Number(locationInput.dataset.resolutionToken) || 0) + 1;
     locationInput.dataset.resolutionToken = String(resolutionToken);
     const location = locationInput.value.trim();
@@ -1302,9 +1306,7 @@ export function setupLocalLocationFields() {
       return null;
     }
     setStatus(status, "Finding city coordinates…", "loading");
-    const submitButtons = Array.from(form.querySelectorAll('button[type="submit"]'));
-    const priorDisabled = submitButtons.map((button) => button.disabled);
-    submitButtons.forEach((button) => { button.disabled = true; });
+    // Blur fires before the submit button's click; disabling it here cancels that click.
     try {
       const customCoordinates = parseCustomCoordinates(location);
       if (customCoordinates) {
@@ -1344,8 +1346,6 @@ export function setupLocalLocationFields() {
       if (resolutionToken !== Number(locationInput.dataset.resolutionToken)) return null;
       setStatus(status, error.message || "Could not resolve this location.", "error");
       return null;
-    } finally {
-      submitButtons.forEach((button, index) => { button.disabled = priorDisabled[index]; });
     }
   }
 
@@ -1358,7 +1358,7 @@ export function setupLocalLocationFields() {
     const status = fields.querySelector(".location-resolution-status");
 
     searchButton?.addEventListener("click", () => {
-      resolveLocation(form, locationInput, fields);
+      resolveLocation(locationInput, fields);
     });
 
     currentButton?.addEventListener("click", () => {
@@ -1546,6 +1546,14 @@ export function setupLocalLocationFields() {
 
     locationInput.addEventListener("input", () => {
       delete locationInput.dataset.lastResolvedLocation;
+      locationInput.dataset.resolutionToken = String((Number(locationInput.dataset.resolutionToken) || 0) + 1);
+      if (!parseCustomCoordinates(locationInput.value)) {
+        if (useCoordinatesToggle) useCoordinatesToggle.checked = false;
+        delete locationInput.dataset.coordinateMode;
+        delete locationInput.dataset.locationBeforeCoordinates;
+        latitudeInput.dataset.manual = "false";
+        longitudeInput.dataset.manual = "false";
+      }
     });
 
     locationInput.addEventListener("change", async () => {
@@ -1567,7 +1575,9 @@ export function setupLocalLocationFields() {
       if (useCoordinatesToggle) useCoordinatesToggle.checked = false;
       delete locationInput.dataset.coordinateMode;
       delete locationInput.dataset.locationBeforeCoordinates;
-      await resolveLocation(form, locationInput, fields);
+      latitudeInput.dataset.manual = "false";
+      longitudeInput.dataset.manual = "false";
+      await resolveLocation(locationInput, fields);
     });
 
     // Resolve hand-typed cities on blur as well as autocomplete selection, but never
@@ -1577,7 +1587,11 @@ export function setupLocalLocationFields() {
       if (value && !parseCustomCoordinates(value) && value !== locationInput.dataset.lastResolvedLocation) {
         locationInput.dataset.lastResolvedLocation = value;
         if (useCoordinatesToggle) useCoordinatesToggle.checked = false;
-        resolveLocation(form, locationInput, fields).then((record) => {
+        delete locationInput.dataset.coordinateMode;
+        delete locationInput.dataset.locationBeforeCoordinates;
+        latitudeInput.dataset.manual = "false";
+        longitudeInput.dataset.manual = "false";
+        resolveLocation(locationInput, fields).then((record) => {
           if (record) locationInput.dataset.lastResolvedLocation = value;
         });
       }
@@ -1616,7 +1630,7 @@ export function setupLocalLocationFields() {
         if (useCoordinatesToggle) useCoordinatesToggle.checked = true;
       } else if (!latitudeInput.value.trim() || !longitudeInput.value.trim()) {
         locationInput.dataset.lastResolvedLocation = locationInput.value.trim();
-        resolveLocation(form, locationInput, fields);
+        resolveLocation(locationInput, fields);
       }
     }
   });
