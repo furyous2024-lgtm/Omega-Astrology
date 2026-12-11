@@ -36,6 +36,8 @@ const options = [
   "Lahiri",
   "Raman",
   "Ayanamsa Fixo",
+  "Ayanamsa Livre",
+  "Ayanamsa GMS",
   "Freeza",
 ].map(
   (value) => ({
@@ -217,6 +219,50 @@ assert.equal(preparedIauRequest.customAyanamsaMinutes, 30);
 assert.equal(preparedIauRequest.customAyanamsaSeconds, 15);
 assert.equal(preparedIauRequest.customAyanamsaJulianDate, 2460000.5);
 assert.equal(options[options.length - 1].value, "Freeza");
+
+const customAyanamsaSettings = {
+  customAyanamsaDegreesValue: -12.5,
+  customAyanamsaDegrees: 12,
+  customAyanamsaMinutes: 30,
+  customAyanamsaSeconds: 15,
+  customAyanamsaJulianDate: 2460000.5,
+};
+for (const [ayanamsaSystem, customValues] of [
+  [
+    "Ayanamsa Livre",
+    { customAyanamsaDegreesValue: customAyanamsaSettings.customAyanamsaDegreesValue },
+  ],
+  [
+    "Ayanamsa GMS",
+    {
+      customAyanamsaDegrees: customAyanamsaSettings.customAyanamsaDegrees,
+      customAyanamsaMinutes: customAyanamsaSettings.customAyanamsaMinutes,
+      customAyanamsaSeconds: customAyanamsaSettings.customAyanamsaSeconds,
+    },
+  ],
+]) {
+  const customChart = await requestSwissChart({
+    location: "0, 0",
+    lat: 0,
+    long: 0,
+    useCoordinates: true,
+    year: 2000,
+    month: 1,
+    day: 1,
+    hour: 12,
+    minute: 0,
+    utcMode: "manual",
+    selectedAyanamsaSystem: ayanamsaSystem,
+    selectedZodiacSystem: "Tropical",
+    selectedCoordinateSystem: "Geocentric",
+    selectedHouseSystem: "Placidus",
+    ...customAyanamsaSettings,
+    ...customValues,
+  });
+  for (const [key, value] of Object.entries(customAyanamsaSettings)) {
+    assert.equal(customChart[0][key], value);
+  }
+}
 
 const preparedLahiriIauRequest = await prepareSwissRequest({
   location: "0, 0",

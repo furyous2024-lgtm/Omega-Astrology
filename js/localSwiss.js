@@ -1026,6 +1026,11 @@ async function chartDataFromSwiss(result, request, labelRequest) {
     ...(zodiacBoundaries ? { zodiacBoundaries } : {}),
     ayanamsaSystem: request.selectedAyanamsaSystem || "Tropical",
     customAyanamsaValue: request.customAyanamsaValue,
+    customAyanamsaDegreesValue: request.customAyanamsaDegreesValue,
+    customAyanamsaDegrees: request.customAyanamsaDegrees,
+    customAyanamsaMinutes: request.customAyanamsaMinutes,
+    customAyanamsaSeconds: request.customAyanamsaSeconds,
+    customAyanamsaJulianDate: request.customAyanamsaJulianDate,
     houseSystem: request.selectedHouseSystem || "Placidus",
     coordinateSystem: request.selectedCoordinateSystem || "Geocentric",
   };
