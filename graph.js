@@ -543,10 +543,6 @@ document.getElementById("graphForm").addEventListener("submit", async function (
         );
       }
       if (!response.ok) {
-        if (payload.redirectUrl) {
-          window.location.href = payload.redirectUrl;
-          return new Promise(() => {});
-        }
         throw new Error(
           payload.error || "An unexpected server error occurred."
         );

@@ -254,7 +254,7 @@ function planetSvgFile(name) {
 // Pairing logic: MC and AC are solid; IC and DC are dashed. Combined with
 // the line's shape (MC/IC are vertical, AC/DC are curved) this gives four
 // visually distinct combinations — vertical-solid, vertical-dashed,
-// curved-solid, curved-dashed — matching the docs in formHelp.hbs.
+// curved-solid, curved-dashed.
 const LINE_DASH = {
   MC: "",
   IC: "6 4",
@@ -483,10 +483,6 @@ async function fetchAstrocartography(natal, planets) {
     data = await res.json();
   } catch (e) {
     /* non-JSON response */
-  }
-  if (data && data.redirectUrl) {
-    window.location.href = data.redirectUrl;
-    return null;
   }
   if (!res.ok) {
     throw new Error(data?.error || "Failed to generate map.");

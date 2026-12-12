@@ -1,7 +1,6 @@
 const express = require('express');
 const http = require('http');
 const https = require('https');
-const { Server } = require('socket.io');
 const path = require('path');
 const fs = require('fs');
 const { spawn, spawnSync } = require('child_process');
@@ -19,12 +18,6 @@ function isAllowedOrigin(origin) {
   return /^https:\/\/[a-z0-9-]+\.onrender\.com$/i.test(origin);
 }
 
-const io = new Server(server, {
-  cors: {
-    origin: (origin, callback) => callback(null, isAllowedOrigin(origin)),
-    credentials: true,
-  },
-});
 const PORT = process.env.PORT || 5500;
 const ROOT = __dirname;
 const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
@@ -33,7 +26,7 @@ const DB_FILE = process.env.DB_FILE || path.join(DATA_DIR, 'local-db.json');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 function readDb() {
   try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); }
-  catch { return { charts: [], settings: [], profiles: [], chat: {}, aiHistory: [] }; }
+  catch { return { charts: [], settings: [], profiles: [] }; }
 }
 function writeDb(db) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -243,7 +236,6 @@ app.post('/save-default-location', (req, res) => {
   writeDb(db);
   res.json({ success: true, defaultLocation });
 });
-app.post('/view-report', (req, res) => res.json({ success: true }));
 app.post('/import-charts', (req, res) => {
   const db = readDb();
   const incoming = Array.isArray(req.body) ? req.body : (req.body.charts || req.body.recentCharts || []);
@@ -262,92 +254,6 @@ app.post('/import-charts', (req, res) => {
 app.get('/export-charts', (req, res) => res.json(readDb().charts));
 app.post('/delete-exported-charts', (req, res) => res.json({ success: true }));
 app.post('/deleteAccount', (req, res) => res.json({ success: true }));
-
-function normalizeChatMessage(raw = {}) {
-  const now = new Date().toISOString();
-  const message = String(raw.message || '').trim().slice(0, 500);
-  const channel = String(raw.channel || 'welcome').replace(/[^a-z0-9_-]/gi, '').slice(0, 40) || 'welcome';
-  const userId = String(raw.userId || raw.user_id || 'local').slice(0, 128);
-  const username = String(raw.username || raw.displayName || 'User').trim().slice(0, 80) || 'User';
-  const profileImage = String(raw.profileImage || raw.profile_image || '/images/misc/anonymouse.png').slice(0, 400);
-  const role = String(raw.role || raw.community_role || 'user').slice(0, 40);
-  return {
-    id: raw.id || makeId(),
-    channel,
-    userId,
-    user_id: userId,
-    username,
-    message,
-    profileImage,
-    profile_image: profileImage,
-    role,
-    community_role: role,
-    anonymous: Boolean(raw.anonymous),
-    timestamp: raw.timestamp || now,
-    created_at: raw.created_at || now
-  };
-}
-
-function saveChatMessage(raw) {
-  const item = normalizeChatMessage(raw);
-  if (!item.message) return null;
-  const db = readDb();
-  db.chat = db.chat || {};
-  db.chat[item.channel] = Array.isArray(db.chat[item.channel]) ? db.chat[item.channel] : [];
-  if (!db.chat[item.channel].some((msg) => String(msg.id) === String(item.id))) {
-    db.chat[item.channel].push(item);
-  }
-  db.chat[item.channel] = db.chat[item.channel].slice(-200);
-  writeDb(db);
-  return item;
-}
-
-app.get('/chat-history/:channel', (req, res) => {
-  const channel = String(req.params.channel || 'welcome').replace(/[^a-z0-9_-]/gi, '').slice(0, 40) || 'welcome';
-  const db = readDb();
-  res.json({ success: true, messages: (db.chat && db.chat[channel]) || [] });
-});
-
-app.post('/delete-chat-message', (req, res) => {
-  const id = String(req.body.id || '');
-  const requestedChannel = String(req.body.channel || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40);
-  if (!id) return res.status(400).json({ success: false, error: 'Message id is required.' });
-  const db = readDb();
-  db.chat = db.chat || {};
-  const channels = requestedChannel ? [requestedChannel] : Object.keys(db.chat);
-  let removed = false;
-  channels.forEach((channel) => {
-    const before = Array.isArray(db.chat[channel]) ? db.chat[channel].length : 0;
-    db.chat[channel] = (db.chat[channel] || []).filter((msg) => String(msg.id) !== id);
-    if (db.chat[channel].length !== before) removed = true;
-  });
-  if (removed) writeDb(db);
-  io.emit('messageDeleted', { id, channel: requestedChannel || null });
-  res.json({ success: true, removed });
-});
-
-io.on('connection', socket => {
-  function joinChannel(channel) {
-    const safeChannel = String(channel || 'welcome').replace(/[^a-z0-9_-]/gi, '').slice(0, 40) || 'welcome';
-    socket.join(safeChannel);
-  }
-
-  function handleChatMessage(msg) {
-    const item = saveChatMessage(msg);
-    if (!item) {
-      socket.emit('errorMessage', { text: 'Message cannot be empty.' });
-      return;
-    }
-    io.to(item.channel).emit('chatMessage', item);
-    io.to(item.channel).emit('chat message', item);
-  }
-
-  socket.on('join', joinChannel);
-  socket.on('joinChannel', joinChannel);
-  socket.on('chatMessage', handleChatMessage);
-  socket.on('chat message', handleChatMessage);
-});
-
 
 function runSwissCandidate(candidate, script, payload) {
   return new Promise((resolve) => {
@@ -560,11 +466,9 @@ app.get('/api/geocode', (req, res) => {
       res.status(500).json({ success: false, error: err.message });
     });
 });
-app.post('/api/ai-chat', (req, res) => res.json({ success: true, message: 'AI local indisponível neste servidor Node básico.' }));
-app.get('/api/ai-chat/history', (req, res) => res.json({ success: true, history: readDb().aiHistory }));
-app.post('/api/ai-chat/clear', (req, res) => { const db = readDb(); db.aiHistory = []; writeDb(db); res.json({ success: true }); });
-app.get('/api/ai-chat/suggestions', (req, res) => res.json({ success: true, suggestions: [] }));
-app.post('/api/ai-chat/save-suggestions', (req, res) => res.json({ success: true }));
+app.all(/^\/(?:api\/ai-chat(?:\/|$)|chat-history(?:\/|$)|delete-chat-message$)/, (req, res) => {
+  res.status(410).json({ success: false, error: 'This feature is no longer available.' });
+});
 
 // SPA catch-all route - must be last
 app.get(/^\/((?!.*\.[^\/]+$).)*$/, (req, res) => res.sendFile(path.join(ROOT, 'index.html')));

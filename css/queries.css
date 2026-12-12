@@ -60,11 +60,9 @@
   .menu button span.active-triwheel,
   .menu button span.active-graph,
   .menu button span.active-return,
-  .menu button span.active-community,
   .menu button span.active-settings,
   .menu button span.active-synastry,
   .menu button span.active-composite,
-  .menu button span.active-help,
   .menu button span.active-account,
   .menu button span.active-map {
     font-size: clamp(11px, 2.7vw, 18px);
@@ -515,23 +513,6 @@
     height: 120px;
     background: white;
     z-index: -1;
-  }
-}
-
-/* Chat input layout fixes for mobile */
-@media (max-width: 600px) {
-  #chatInputRow {
-    gap: 5px; /* Reduce gap on mobile */
-    padding: 0 10px; /* Add padding so button doesn't touch edge */
-  }
-
-  #chatInput {
-    min-width: 0; /* Allow input to shrink properly */
-    flex: 1 1 auto; /* Ensure it can shrink */
-  }
-
-  #sendMessage {
-    flex-shrink: 0; /* Prevent button from shrinking */
   }
 }
 

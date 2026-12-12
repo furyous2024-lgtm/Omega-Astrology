@@ -8,7 +8,6 @@ document.addEventListener('DOMContentLoaded', function() {
         .import-export-container button,
         .delete-charts button,
         .logout button,
-        .subscribe button,
         .delete-account button,
         .lat-long-button,
         #saveDefaultLocationBtn

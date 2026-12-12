@@ -62,16 +62,18 @@
     "/update-settings-timestamp",
     "/astrocartography",
     "/save-default-location",
-    "/view-report",
     "/import-charts",
     "/export-charts",
     "/delete-exported-charts",
-    "/deleteAccount",
-    "/chat-history/",
-    "/delete-chat-message"
+    "/deleteAccount"
   ];
 
+  var disabledBackendPaths = ["/api/ai-chat"];
+
   function shouldRedirect(path) {
+    if (disabledBackendPaths.some(function (prefix) { return path === prefix || path.startsWith(prefix + "/"); })) {
+      return false;
+    }
     return backendPaths.some(function (prefix) { return path === prefix || path.startsWith(prefix); });
   }
 

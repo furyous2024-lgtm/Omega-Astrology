@@ -17,10 +17,7 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Reserve scrollbar slot always so layout doesn't shift when switching
-   between sections (some have a scrollbar, CHAT does not because of
-   body.chat-active { overflow: hidden }). Modern browsers respect this;
-   older browsers ignore it harmlessly. */
+/* Reserve scrollbar slot so switching sections does not shift the layout. */
 html {
   scrollbar-gutter: stable;
 }
@@ -46,10 +43,8 @@ a {
 /* Stop browser back/forward navigation on horizontal swipes AND stop
    pull-to-refresh / rubber-band bounce on vertical overscroll (touchscreen
    PCs, tablets, mobile). The app has no "back" concept — sections are flat —
-   so a stray edge-swipe loses user context entirely. Pull-to-refresh is
-   disabled for consistency with CHAT (which already blocks it via
-   overflow:hidden) and to match how native apps behave. Normal scrolling
-   within the page is completely unaffected. The GRAPH (custom touch handlers
+   so a stray edge-swipe loses user context entirely. Normal scrolling is
+   unaffected. The GRAPH (custom touch handlers
    + touch-action: pan-y on .overlay) and MAP (d3.zoom intercepts touch
    events) handle their own gestures and aren't affected by this rule. */
 html,
@@ -73,16 +68,6 @@ body {
 input,
 textarea,
 [contenteditable] {
-  -webkit-user-select: text;
-  -moz-user-select: text;
-  -ms-user-select: text;
-  user-select: text;
-}
-
-/* Chat messages (community + AI) are content the user reads — opt the
-   #chatBox container back into selectable text. Inherits down to all
-   message text, usernames, timestamps inside. */
-#chatBox {
   -webkit-user-select: text;
   -moz-user-select: text;
   -ms-user-select: text;
@@ -247,11 +232,9 @@ body::before {
 .menu button span.active-triwheel,
 .menu button span.active-graph,
 .menu button span.active-return,
-.menu button span.active-community,
 .menu button span.active-settings,
 .menu button span.active-synastry,
 .menu button span.active-composite,
-.menu button span.active-help,
 .menu button span.active-account,
 .menu button span.active-map {
   color: #2c3d4f;
@@ -1616,23 +1599,18 @@ body::before {
 }
 
 .delete-charts,
-.ai-settings-container,
 .logout,
-.subscribe,
 .delete-account {
   text-align: center;
 }
 
-.subscribe,
 .delete-account {
   margin-top: 32px;
 }
 
 .import-export-container button,
 .delete-charts button,
-.ai-settings-container button,
 .logout button,
-.subscribe button,
 .delete-account button {
   font-family: "Segoe UI", sans-serif;
   font-size: 18px;
@@ -1657,20 +1635,13 @@ body::before {
   margin-top: -12px;
 }
 
-.subscribe button {
-  margin-top: 4px;
-  margin-bottom: 8px;
-}
-
 .delete-account button {
   margin-bottom: 0px;
 }
 
 .import-export-container button:hover,
 .delete-charts button:hover,
-.ai-settings-container button:hover,
 .logout button:hover,
-.subscribe button:hover,
 .delete-account button:hover {
   background:
     radial-gradient(
@@ -1698,28 +1669,6 @@ body::before {
   min-height: 30px;
 }
 
-/* AI Settings */
-
-.ai-memory-description {
-  font-family: "Segoe UI", sans-serif;
-  font-size: 14px;
-  color: #666;
-  margin: 8px 0 16px 0;
-  text-align: center;
-}
-
-#aiMemoryMessage {
-  height: 30px;
-  line-height: 30px;
-  overflow: hidden;
-  margin-top: 0px;
-  margin-bottom: -30px;
-}
-
-.ai-settings-container {
-  margin-top: 12px;
-}
-
 .delete-account-results {
   text-align: center;
   font-family: "Segoe UI", sans-serif;
@@ -1728,25 +1677,6 @@ body::before {
   min-height: 30px;
   margin-bottom: -8px;
   margin-top: -18px;
-}
-
-.subscribe p {
-  font-size: 18px;
-  margin-bottom: 4px;
-}
-
-.billing-link {
-  text-decoration: underline;
-  color: black;
-  cursor: pointer;
-}
-
-.billing-link:hover {
-  opacity: 0.8; /* Optional: a simple hover effect */
-}
-
-.payment-date {
-  margin-top: 0px;
 }
 
 .confirm-delete-container {
@@ -1764,8 +1694,7 @@ body::before {
 }
 
 #confirmExportCheckbox,
-#confirmDeleteAccountCheckbox,
-#aiMemoryToggle {
+#confirmDeleteAccountCheckbox {
   transform: scale(1.5);
   margin-right: 8px;
 }
@@ -2049,261 +1978,6 @@ body::before {
   box-shadow: none !important;
 }
 
-/* ----- Community ----- */
-
-/* Prevent page scroll when CHAT section is active */
-body.chat-active {
-  height: 100vh;
-  overflow: hidden;
-}
-
-#channel-selection {
-  text-align: center;
-  margin-top: 16px;
-  margin-bottom: 22px;
-}
-
-.channel-btn {
-  display: inline-block;
-  margin: 0 8px;
-  color: #2c3d4f;
-  font-size: 24px;
-  cursor: pointer;
-}
-
-.channel-btn.active-channel {
-  font-weight: bold;
-  color: #2c3d4f;
-}
-
-#chatInputRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: 625px;
-  margin-left: auto;
-  margin-right: auto;
-  margin-top: 15px;
-  margin-bottom: 5px;
-}
-
-#user-info {
-  display: flex;
-  align-items: center;
-  margin-bottom: 0;
-}
-
-#user-info img {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  margin-right: 8px;
-  object-fit: cover;
-}
-
-#user-info span {
-  font-weight: bold;
-  white-space: nowrap;
-  font-size: 18px;
-}
-
-/* Smaller screens: Stack name above input row, allow name to wrap */
-@media (max-width: 600px) {
-  #user-info span {
-    white-space: normal;
-  }
-
-  #chatInputRow {
-    flex-wrap: wrap;
-  }
-
-  #user-info {
-    width: 100%;
-    margin-bottom: 8px;
-  }
-}
-
-#chatInput {
-  flex: 1;
-  padding: 6px 10px;
-  font-size: 16px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  font-family: inherit;
-  line-height: 1.4;
-  overflow-y: hidden;
-}
-
-#chatInput:focus {
-  outline: none;
-}
-
-#sendMessage {
-  background:
-    linear-gradient(
-      135deg,
-      var(--calc-color-left-008, rgba(225, 89, 71, 0.08)) 0%,
-      var(--calc-color-right-008, rgba(213, 143, 59, 0.08)) 100%
-    ),
-    #fbfdff;
-  border: 1px solid #ccc;
-  padding: 5px;
-  width: 34px;
-  height: 34px;
-  border-radius: 4px;
-  transition: background-color 0.2s;
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-#sendMessage:hover {
-  background:
-    linear-gradient(
-      135deg,
-      var(--calc-hover-left-008, rgba(225, 89, 71, 0.12)) 0%,
-      var(--calc-hover-right-008, rgba(213, 143, 59, 0.12)) 100%
-    ),
-    #fbfdff;
-}
-
-#sendMessage img {
-  width: 24px;
-  height: 24px;
-}
-
-#chatErrorMessage {
-  font-size: 18px;
-}
-
-.admin-message {
-  /* background-color: rgba(0, 130, 130, 0.05); */
-  /* background-color: rgba(255, 235, 59, 0.15); */
-  border-left: 4px solid gold;
-  padding-left: 8px;
-  border-radius: 4px;
-}
-
-/* ----- AI Chat Typing Indicator ----- */
-.typing-dot {
-  animation: typingBounce 1.4s infinite ease-in-out both;
-  display: inline-block;
-}
-
-.typing-dot:nth-child(1) {
-  animation-delay: -0.32s;
-}
-
-.typing-dot:nth-child(2) {
-  animation-delay: -0.16s;
-}
-
-@keyframes typingBounce {
-  0%,
-  80%,
-  100% {
-    transform: scale(0);
-    opacity: 0.5;
-  }
-  40% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-/* ----- AI Suggested Questions ----- */
-.ai-suggestions-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-  margin-bottom: 10px;
-  padding-left: 36px;
-}
-
-/* Starter questions in welcome screen - centered */
-.ai-suggestions-row.ai-starters {
-  justify-content: center;
-  padding-left: 0;
-  margin-top: 20px;
-}
-
-.ai-suggestion-btn {
-  background:
-    linear-gradient(
-      135deg,
-      var(--calc-color-left-008, rgba(225, 89, 71, 0.08)) 0%,
-      var(--calc-color-right-008, rgba(213, 143, 59, 0.08)) 100%
-    ),
-    #fbfdff;
-  border: 1px solid #ddd;
-  border-radius: 16px;
-  padding: 6px 12px;
-  font-size: 14px;
-  font-family: inherit;
-  color: #444;
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    border-color 0.2s;
-}
-
-.ai-suggestion-btn:hover {
-  background:
-    linear-gradient(
-      135deg,
-      var(--calc-hover-left-008, rgba(225, 89, 71, 0.15)) 0%,
-      var(--calc-hover-right-008, rgba(213, 143, 59, 0.15)) 100%
-    ),
-    #fbfdff;
-  border-color: #ccc;
-}
-
-/* AI avatar color sync - pastel colors matching button intensity */
-.ai-avatar {
-  width: 26px;
-  height: 26px;
-  min-width: 26px;
-  min-height: 26px;
-  margin-right: 10px;
-  background: linear-gradient(
-    135deg,
-    var(--calc-color-left-avatar, rgb(250, 225, 222)) 0%,
-    var(--calc-color-right-avatar, rgb(247, 243, 220)) 100%
-  );
-  -webkit-mask: url("/images/misc/ai-avatar.svg") center/contain no-repeat;
-  mask: url("/images/misc/ai-avatar.svg") center/contain no-repeat;
-}
-
-@media (max-width: 600px) {
-  .ai-suggestions-row {
-    padding-left: 0;
-  }
-
-  .ai-suggestion-btn {
-    font-size: 13px;
-    padding: 5px 10px;
-  }
-}
-
-/* ----- AI Suggestions Loading ----- */
-.ai-suggestions-loading {
-  padding-left: 36px;
-  margin-top: 8px;
-  margin-bottom: 10px;
-  font-size: 24px;
-  color: #cccccc;
-}
-
-@media (max-width: 600px) {
-  .ai-suggestions-loading {
-    padding-left: 0;
-  }
-}
-
 /* ----- Solar Return ----- */
 .readonly-input {
   background-color: #fbfbfb;
@@ -2312,328 +1986,6 @@ body.chat-active {
   border-radius: 2px;
   cursor: default;
   outline: none;
-}
-
-/* ----- Help Docs section ----- */
-
-.help-tutorial {
-  max-width: 800px;
-  margin: 0 auto;
-  margin-top: -24;
-  padding: 20px;
-  font-family: inherit;
-  color: #333;
-  font-size: 18px;
-}
-.help-tutorial h1 {
-  text-align: center;
-  color: #2c3e50;
-  margin-bottom: 10px;
-}
-.tutorial-intro {
-  text-align: center;
-  color: #333;
-  margin-bottom: 30px;
-}
-.tutorial-nav {
-  background: #f8f9fa;
-  padding: 20px;
-  border-radius: 8px;
-  margin-bottom: 30px;
-}
-.tutorial-nav h2 {
-  margin-top: 0;
-  color: #2c3e50;
-}
-.tutorial-nav ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.tutorial-nav li {
-  margin: 5px 0;
-}
-.tutorial-nav a {
-  color: #3498db;
-  text-decoration: none;
-  font-weight: 500;
-  cursor: pointer;
-  display: block;
-  padding: 8px;
-  border-radius: 4px;
-}
-.tutorial-nav a:hover {
-  background: rgba(52, 152, 219, 0.1);
-}
-.tutorial-step {
-  margin-bottom: 25px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  background: white;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-.step-header {
-  background: #f8f9fa;
-  padding: 15px 20px;
-  margin: 0;
-  cursor: pointer;
-  user-select: none;
-  color: #2c3e50;
-  font-size: 1.1em;
-  font-weight: bold;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.step-header:hover {
-  background:
-    radial-gradient(
-      circle at 0% 0%,
-      var(--calc-color-left-005, rgba(225, 89, 71, 0.05)) 0%,
-      var(--calc-color-left-002, rgba(225, 89, 71, 0.02)) 40%,
-      var(--calc-color-left-002, rgba(225, 89, 71, 0.02)) 60%,
-      transparent 100%
-    ),
-    radial-gradient(
-      circle at 100% 0%,
-      var(--calc-color-right-005, rgba(213, 143, 59, 0.05)) 0%,
-      var(--calc-color-right-002, rgba(213, 143, 59, 0.02)) 40%,
-      var(--calc-color-right-002, rgba(213, 143, 59, 0.02)) 60%,
-      transparent 100%
-    ),
-    #f8f9fa;
-}
-.step-icon {
-  transition: transform 0.2s ease;
-}
-.step-header.active .step-icon {
-  transform: rotate(180deg);
-}
-.step-content {
-  padding: 0;
-  max-height: 0;
-  overflow: hidden;
-}
-.step-content.active {
-  padding: 25px;
-  /* none, not a fixed cap: long panels (Latest Releases, Terms of
-     Service) reflow taller than any fixed value on mobile, and the
-     base rule's overflow:hidden was hard-clipping the overflow with
-     no scrollbar. No max-height transition exists, so removing the
-     cap is safe — the panel simply grows to its full content height. */
-  max-height: none;
-}
-.step-content h3 {
-  color: #34495e;
-  margin-top: 25px;
-  margin-bottom: 15px;
-  font-size: 18px;
-  font-weight: 600;
-}
-.step-content p {
-  margin: 15px 0;
-  font-size: 18px !important;
-  line-height: 1.6;
-}
-.step-content ul,
-.step-content ol {
-  margin: 15px 0;
-  padding-left: 20px;
-  font-size: 18px !important;
-  line-height: 1.5;
-}
-.step-content li {
-  margin: 8px 0;
-  line-height: 1.5;
-}
-.step-content strong {
-  color: #2c3e50;
-}
-.tutorial-tip {
-  background:
-    radial-gradient(
-      circle at 0% 0%,
-      var(--calc-color-left-005, rgba(225, 89, 71, 0.05)) 0%,
-      var(--calc-color-left-002, rgba(225, 89, 71, 0.02)) 40%,
-      var(--calc-color-left-002, rgba(225, 89, 71, 0.02)) 60%,
-      transparent 100%
-    ),
-    radial-gradient(
-      circle at 100% 0%,
-      var(--calc-color-right-005, rgba(213, 143, 59, 0.05)) 0%,
-      var(--calc-color-right-002, rgba(213, 143, 59, 0.02)) 40%,
-      var(--calc-color-right-002, rgba(213, 143, 59, 0.02)) 60%,
-      transparent 100%
-    ),
-    #f8f9fa;
-  border-left: 4px solid var(--calc-color-left-008, rgba(225, 89, 71, 0.08));
-  padding: 18px;
-  margin: 25px 0;
-  border-radius: 6px;
-  line-height: 1.5;
-}
-.btn-style {
-  font-family: "Segoe UI", sans-serif;
-  font-size: 14px;
-  color: #2c3d4f;
-  border: 1px solid #2c3d4f;
-  border-radius: 8px;
-  background: #fbfdff;
-  padding: 2px 6px;
-  display: inline-block;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-  font-weight: normal;
-}
-@media (max-width: 768px) {
-  .help-tutorial {
-    padding: 15px;
-  }
-  .step-header {
-    padding: 12px 15px;
-  }
-  .step-content.active {
-    padding: 15px;
-  }
-}
-
-/* ----- Terms of Service Modal ----- */
-
-.tos-modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.8);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 10000;
-}
-
-.tos-modal-content {
-  background: white;
-  max-width: 600px;
-  max-height: 80vh;
-  margin: 20px;
-  border-radius: 8px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.tos-modal-content h2 {
-  margin: 0;
-  padding: 24px 24px 16px 24px;
-  font-size: 28px;
-  color: #2c3d4f;
-  border-bottom: 1px solid #e1e8ed;
-}
-
-.tos-text {
-  padding: 0 24px;
-  flex: 1;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.tos-text > p {
-  margin: 16px 0;
-  color: #666;
-  font-size: 16px;
-}
-
-.tos-scroll {
-  flex: 1;
-  overflow-y: auto;
-  padding-right: 8px;
-}
-
-.tos-scroll h3 {
-  color: #2c3d4f;
-  font-size: 18px;
-  margin: 20px 0 8px 0;
-}
-
-.tos-scroll h3:first-child {
-  margin-top: 12px;
-}
-
-.tos-scroll p {
-  margin: 0 0 16px 0;
-  line-height: 1.6;
-  color: #555;
-}
-
-.tos-release-header {
-  color: #2c3d4f;
-  font-size: 16px;
-  margin: 16px 0 8px 0;
-  font-weight: 600;
-}
-
-.tos-buttons {
-  padding: 24px;
-  border-top: 1px solid #e1e8ed;
-  display: flex;
-  gap: 12px;
-  justify-content: flex-end;
-}
-
-.tos-btn {
-  padding: 12px 24px;
-  border: none;
-  border-radius: 6px;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.tos-btn-decline {
-  background-color: #f8f9fa;
-  color: #6c757d;
-  border: 1px solid #dee2e6;
-}
-
-.tos-btn-decline:hover {
-  background-color: #e9ecef;
-}
-
-.tos-btn-accept {
-  background-color: #2c3d4f;
-  color: white;
-}
-
-.tos-btn-accept:hover {
-  background-color: #1d2a39;
-}
-
-@media (max-width: 768px) {
-  .tos-modal-content {
-    margin: 10px;
-    max-height: 90vh;
-  }
-
-  .tos-modal-content h2 {
-    padding: 20px 20px 12px 20px;
-    font-size: 24px;
-  }
-
-  .tos-text {
-    padding: 0 20px;
-  }
-
-  .tos-buttons {
-    padding: 20px;
-    flex-direction: column;
-  }
-
-  .tos-btn {
-    width: 100%;
-  }
 }
 
 /* ----- Welcome Slideshow ----- */
@@ -4113,76 +3465,6 @@ p.welcome-help {
     width: 100%;
   }
 }
-
-/* ----- Payment Failed Banner ----- */
-
-.payment-failed-banner {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 9200;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 16px;
-  background: #2c3d4f;
-  color: #fff;
-  font-size: 14px;
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.15);
-  box-sizing: border-box;
-}
-
-.payment-failed-banner-text {
-  flex: 1;
-  min-width: 0;
-  line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.payment-failed-banner-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.payment-failed-banner-btn {
-  display: inline-block;
-  padding: 6px 14px;
-  background: #fff;
-  color: #2c3d4f;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: background 0.15s ease;
-}
-
-.payment-failed-banner-btn:hover {
-  background: #e9ecef;
-}
-
-/* Lift the install pill above the banner when both are visible so they don't overlap. */
-body.has-payment-banner #ts-install-btn {
-  bottom: 60px;
-}
-
-@media (max-width: 600px) {
-  .payment-failed-banner {
-    padding: 7px 12px;
-    gap: 8px;
-    font-size: 13px;
-  }
-  .payment-failed-banner-btn {
-    padding: 6px 12px;
-    font-size: 13px;
-  }
-}
-
 
 /* MAIN chart positions table — adapted from the older True Sky table and expanded for numeric ecliptic longitude. */
 .chart-positions-panel {

@@ -7,44 +7,16 @@
   const PENDING_KEY = "TRUESKY_AUTH_REDIRECT_PENDING";
   const PENDING_TIME_KEY = "TRUESKY_AUTH_PENDING_TIME";
   const LOGIN_EMAIL_KEY = "TRUESKY_LOGIN_EMAIL";
-  const BOUNCE_KEY = "TRUESKY_AUTH_GUARD_BOUNCE_AT";
-  const BOUNCE_MAX_MS = 60 * 1000;
   const MANUAL_MAX_MS = 30 * 24 * 60 * 60 * 1000;
   let auth = null;
   let db = null;
   let ready = false;
   let redirecting = false;
   let finishingLogin = false;
-  let loginActionInProgress = false;
 
   function $(id) { return document.getElementById(id); }
   function show(el, active) { if (el) el.classList.toggle("active", !!active); }
   function normalizeEmail(email) { return String(email || "").trim().toLowerCase(); }
-
-  function hasRecentGuardBounce() {
-    let raw = null;
-    try { raw = sessionStorage.getItem(BOUNCE_KEY) || localStorage.getItem(BOUNCE_KEY); } catch (_) {}
-    const stamp = Number(raw || 0);
-    const age = Date.now() - stamp;
-    return Number.isFinite(stamp) && stamp > 0 && age >= 0 && age < BOUNCE_MAX_MS;
-  }
-
-  function clearGuardBounce() {
-    try { sessionStorage.removeItem(BOUNCE_KEY); } catch (_) {}
-    try { localStorage.removeItem(BOUNCE_KEY); } catch (_) {}
-  }
-
-  function showSessionRecovery(user) {
-    const box = $("signed-in-box");
-    const email = $("signed-in-email");
-    const options = $("login-options");
-    const emailSection = $("email-section");
-    if (email) email.textContent = (user && (user.email || user.displayName)) || "Conta conectada";
-    if (box) box.style.display = "block";
-    if (options) options.style.display = "none";
-    if (emailSection) emailSection.classList.remove("active");
-    setMessage("Sua sessão está conectada, mas a página principal não conseguiu confirmá-la. O redirecionamento automático foi pausado para evitar um ciclo. Clique em Entrar uma vez para tentar novamente.");
-  }
 
   function setMessage(message, type) {
     const error = $("login-error");
@@ -147,30 +119,6 @@
     window.location.replace(getTarget());
   }
 
-  function waitForSignedUser(timeoutMs) {
-    return new Promise((resolve) => {
-      if (!auth) return resolve(null);
-      if (auth.currentUser) return resolve(auth.currentUser);
-      let done = false;
-      let unsubscribe = null;
-      const timeout = setTimeout(() => finish(null), timeoutMs || 5000);
-      function finish(user) {
-        if (done) return;
-        done = true;
-        clearTimeout(timeout);
-        try { if (unsubscribe) unsubscribe(); } catch (_) {}
-        resolve(user || (auth && auth.currentUser) || null);
-      }
-      try {
-        unsubscribe = auth.onAuthStateChanged((user) => {
-          if (user) finish(user);
-        });
-      } catch (_) {
-        finish(null);
-      }
-    });
-  }
-
   async function saveProfile(user, method) {
     if (!db || !user) return;
     try {
@@ -198,10 +146,13 @@
     finishingLogin = true;
     markManual(user);
     setPending();
-    clearGuardBounce();
     setMessage("Login concluído. Entrando...", "success");
-    saveProfile(user, method);
-    try { await user.getIdToken(true); } catch (_) {}
+    await saveProfile(user, method);
+    try {
+      await user.getIdToken(true);
+    } catch (err) {
+      console.warn("Não foi possível atualizar o token do Firebase:", err);
+    }
     setTimeout(enterSite, 50);
   }
 
@@ -210,8 +161,7 @@
     const email = $("signed-in-email");
     const options = $("login-options");
     const emailSection = $("email-section");
-    const manual = sessionStorage.getItem(MANUAL_KEY) === "1" || Number(localStorage.getItem(MANUAL_UNTIL_KEY) || "0") > Date.now();
-    if (user && manual) {
+    if (user) {
       if (email) email.textContent = user.email || user.displayName || "Conta conectada";
       if (box) box.style.display = "block";
       if (options) options.style.display = "none";
@@ -242,7 +192,6 @@
 
   window.trueskyGoogleLogin = async function () {
     if (!(await initFirebase())) return;
-    loginActionInProgress = true;
     const btn = $("google-login-btn");
     if (btn) { btn.disabled = true; btn.textContent = "Abrindo Google..."; }
     setMessage("");
@@ -267,7 +216,6 @@
           setMessage(firebaseError(redirectErr));
         }
       } else {
-        loginActionInProgress = false;
         clearPending();
         setMessage(firebaseError(err));
       }
@@ -305,17 +253,24 @@
   };
 
   window.trueskyContinueToSite = function () {
-    markManual(auth && auth.currentUser);
-    clearGuardBounce();
+    if (!auth || !auth.currentUser) {
+      setMessage("Entre com Google ou email antes de continuar.");
+      return;
+    }
+    markManual(auth.currentUser);
     enterSite();
   };
 
   window.trueskyLogout = async function () {
     if (!(await initFirebase())) return;
-    clearManual();
-    try { await auth.signOut(); } catch (_) {}
-    updateSignedBox(null);
-    setMessage("Você saiu da conta.", "success");
+    try {
+      await auth.signOut();
+      clearManual();
+      updateSignedBox(null);
+      setMessage("Você saiu da conta.", "success");
+    } catch (err) {
+      setMessage(firebaseError(err));
+    }
   };
 
   document.addEventListener("DOMContentLoaded", async () => {
@@ -325,19 +280,18 @@
       const googleRedirect = sessionStorage.getItem("TRUESKY_GOOGLE_REDIRECT_PENDING") === "1" || localStorage.getItem("TRUESKY_GOOGLE_REDIRECT_PENDING") === "1";
       if (googleRedirect) {
         const result = await auth.getRedirectResult();
-        const redirectedUser = (result && result.user) || auth.currentUser || await waitForSignedUser(6000);
-        if (redirectedUser) {
+        if (result && result.user) {
           clearPending();
-          await finishLogin(redirectedUser, result && result.user ? "google_redirect" : "google_redirect_session");
+          await finishLogin(result.user, "google_redirect");
           return;
         }
+        clearPending();
       }
 
       if (auth.isSignInWithEmailLink(window.location.href)) {
         let email = localStorage.getItem(EMAIL_KEY) || "";
         if (!email) email = normalizeEmail(window.prompt("Confirme seu email para concluir o login:"));
         if (email) {
-          loginActionInProgress = true;
           const result = await auth.signInWithEmailLink(email, window.location.href);
           localStorage.removeItem(EMAIL_KEY);
           window.history.replaceState({}, document.title, "/login");
@@ -350,22 +304,10 @@
       setMessage(firebaseError(err));
     }
 
-    auth.onAuthStateChanged(async (user) => {
+    auth.onAuthStateChanged((user) => {
       if (redirecting || finishingLogin) return;
       if (user) {
-        // If the protected page just sent us back, do not automatically send
-        // the same session there again. A single explicit click retries it.
-        const googleRedirectPending = sessionStorage.getItem("TRUESKY_GOOGLE_REDIRECT_PENDING") === "1" || localStorage.getItem("TRUESKY_GOOGLE_REDIRECT_PENDING") === "1";
-        if (!loginActionInProgress && !googleRedirectPending && hasRecentGuardBounce()) {
-          showSessionRecovery(user);
-          updateSignedBox(user);
-          const box = $("signed-in-box");
-          if (box) box.style.display = "block";
-          const options = $("login-options");
-          if (options) options.style.display = "none";
-          return;
-        }
-        await finishLogin(user, "firebase_session");
+        updateSignedBox(user);
         return;
       }
       updateSignedBox(null);

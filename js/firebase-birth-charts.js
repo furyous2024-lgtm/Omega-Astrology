@@ -427,6 +427,12 @@
 
   async function refresh(options, query = "", broadcastAll = false) {
     try {
+      const { auth } = services();
+      if (!auth.currentUser) {
+        renderList(options, []);
+        showMessage(options.messageSelector, "Entre na sua conta para consultar os mapas salvos na nuvem.");
+        return [];
+      }
       const charts = await list(query);
       renderList(options, charts);
       if (broadcastAll) broadcast(await list());
@@ -497,7 +503,26 @@
       renderList(options, filterCharts(charts, input ? input.value : ""));
     });
 
-    refresh(options);
+    let auth;
+    try {
+      auth = services().auth;
+    } catch (error) {
+      renderList(options, []);
+      showMessage(options.messageSelector, errorMessage(error));
+      console.error("Erro ao verificar a conta Firebase dos mapas natais:", error);
+      return;
+    }
+    auth.onAuthStateChanged((user) => {
+      if (user) {
+        refresh(options);
+        return;
+      }
+      renderList(options, []);
+      showMessage(options.messageSelector, "");
+    }, (error) => {
+      showMessage(options.messageSelector, errorMessage(error));
+      console.error("Erro ao verificar a conta Firebase dos mapas natais:", error);
+    });
   }
 
   window.TrueSkyFirebaseCharts = Object.freeze({

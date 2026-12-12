@@ -9,7 +9,7 @@ function showTemporaryError(container, message, duration = 5000) {
   }, duration);
 }
 
-document.getElementById("deleteAccountBtn").addEventListener("click", () => {
+document.getElementById("deleteAccountBtn").addEventListener("click", async () => {
   const confirmCheckbox = document.getElementById(
     "confirmDeleteAccountCheckbox"
   );
@@ -18,27 +18,31 @@ document.getElementById("deleteAccountBtn").addEventListener("click", () => {
     return;
   }
   showLoading();
-  fetch("/deleteAccount", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: 'same-origin'
-  })
-    .then((response) => response.json())
-    .then((data) => {
-      hideLoading();
-      if (data.success) {
-        // Redirect on successful deletion
-        window.location.href = "/login";
-      } else if (data.error) {
-        // Display error using the same pattern as other forms
-        const errorContainer = document.getElementById("deleteAccountMessage");
-        showTemporaryError(errorContainer, data.error);
-      }
-    })
-    .catch((err) => {
-      hideLoading();
-      const errorContainer = document.getElementById("deleteAccountMessage");
-      showTemporaryError(errorContainer, 
-        "Unable to delete account. Please email truesky@masteringthezodiac.com for assistance.");
+  try {
+    const response = await fetch("/deleteAccount", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin"
     });
+    const data = await response.json();
+    const errorContainer = document.getElementById("deleteAccountMessage");
+    if (data.success) {
+      try {
+        if (window.TrueSkyAuth?.signOut) await window.TrueSkyAuth.signOut();
+      } catch (error) {
+        console.error("Could not sign out after account deletion:", error);
+        showTemporaryError(errorContainer, "Account deleted, but sign-out failed. Please sign out manually.");
+        return;
+      }
+      showTemporaryError(errorContainer, "Account deleted successfully.");
+    } else if (data.error) {
+      showTemporaryError(errorContainer, data.error);
+    }
+  } catch (error) {
+    console.error("Unable to delete account:", error);
+    const errorContainer = document.getElementById("deleteAccountMessage");
+    showTemporaryError(errorContainer, "Unable to delete account. Please try again.");
+  } finally {
+    hideLoading();
+  }
 });

@@ -6125,37 +6125,10 @@ document.getElementById("natalReport").addEventListener("click", function () {
     }
   }
 
-  // Check subscription before allowing report access
-  fetch("/view-report", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({}),
-    credentials: "same-origin",
-  })
-    .then((response) => response.json())
-    .then((data) => {
-      // If the server returns a redirectUrl, redirect the browser to Stripe Checkout
-      if (data.redirectUrl) {
-        if (printWindow) printWindow.close();
-        window.location.href = data.redirectUrl;
-        return;
-      }
-
-      // If subscription check passed, proceed with report generation
-      if (data.success) {
-        generateReport(printWindow);
-      } else {
-        if (printWindow) printWindow.close();
-        console.error(
-          "Report access denied:",
-          data.error || "The subscription check was unsuccessful.",
-        );
-      }
-    })
-    .catch((error) => {
-      if (printWindow) printWindow.close();
-      console.error("Error checking subscription for report:", error);
-    });
+  generateReport(printWindow).catch((error) => {
+    if (printWindow) printWindow.close();
+    console.error("Error generating report:", error);
+  });
 
   // Helper function to wait for all images to load
   function waitForImages(container) {
@@ -6901,11 +6874,9 @@ document.getElementById("natalReport").addEventListener("click", function () {
         "showTriwheel",
         "showGraph",
         "showReturn",
-        "showCommunity",
         "showSettings",
         "showSynastry",
         "showComposite",
-        "showHelp",
         "showAccount",
         "showMap",
       ];

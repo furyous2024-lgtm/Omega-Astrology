@@ -8,19 +8,14 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("showTriwheel").style.display = "none";
     document.getElementById("showGraph").style.display = "none";
     document.getElementById("showReturn").style.display = "none";
-    const showCommunity = document.getElementById("showCommunity");
-    if (showCommunity) showCommunity.style.display = "none";
     // SYNC section only exists in the desktop app (index.hbs isDesktop)
     const showSync = document.getElementById("showSync");
     if (showSync) showSync.style.display = "none";
     document.getElementById("showSettings").style.display = "none";
     document.getElementById("showSynastry").style.display = "none";
     document.getElementById("showComposite").style.display = "none";
-    document.getElementById("showHelp").style.display = "none";
     document.getElementById("showAccount").style.display = "none";
     document.getElementById("showMap").style.display = "none";
-    // Remove chat-active class when leaving CHAT section
-    document.body.classList.remove("chat-active");
   }
 
   // Clean up the UI by removing the Graph tooltip and red date box if they exist
@@ -50,11 +45,9 @@ document.addEventListener("DOMContentLoaded", function () {
     { id: "triwheel-button", section: "showTriwheel", icon: "triwheel" },
     { id: "graph-button", section: "showGraph", icon: "graph" },
     { id: "return-button", section: "showReturn", icon: "return" },
-    { id: "community-button", section: "showCommunity", icon: "community" },
     { id: "settings-button", section: "showSettings", icon: "settings" },
     { id: "synastry-button", section: "showSynastry", icon: "synastry" },
     { id: "composite-button", section: "showComposite", icon: "composite" },
-    { id: "help-button", section: "showHelp", icon: "help" },
     { id: "account-button", section: "showAccount", icon: "account" },
     { id: "map-button", section: "showMap", icon: "map" },
     // Desktop app only (top.hbs isDesktop); skipped on the website
@@ -88,11 +81,9 @@ document.addEventListener("DOMContentLoaded", function () {
         "active-triwheel",
         "active-graph",
         "active-return",
-        "active-community",
         "active-settings",
         "active-synastry",
         "active-composite",
-        "active-help",
         "active-account",
         "active-map",
         "active-sync"
@@ -125,41 +116,6 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 
-  // Shows the Community section and hides others
-  const communityButton = document.getElementById("community-button");
-  if (communityButton) communityButton.addEventListener("click", function () {
-    hideAllSections(); // Hide all sections first
-    const communitySection = document.getElementById("showCommunity");
-    communitySection.style.display = "block";
-    document.body.classList.add("chat-active"); // Prevent page scroll
-    cleanupUI(); // Clean up tooltip and red date box
-
-    // Restore the previously selected channel (defaults to "ai" if not set)
-    const channelToSelect = window.currentChannel || "ai";
-    const channelBtn = communitySection.querySelector(
-      `.channel-btn[data-channel="${channelToSelect}"]`
-    );
-    if (channelBtn) {
-      // Create and dispatch a MouseEvent to simulate the click.
-      const clickEvent = new MouseEvent("click", {
-        view: window,
-        bubbles: true,
-        cancelable: true,
-      });
-      channelBtn.dispatchEvent(clickEvent);
-    } else {
-      // No channel buttons (non-admin) - scroll chat to bottom
-      const chatBox = document.getElementById("chatBox");
-      if (chatBox) {
-        setTimeout(() => {
-          chatBox.scrollTo({
-            top: chatBox.scrollHeight,
-            behavior: "smooth",
-          });
-        }, 100);
-      }
-    }
-  });
   // Ensure natal page is selected on page load
   setTimeout(() => {
     if (new URLSearchParams(window.location.search).get("section") === "map") {

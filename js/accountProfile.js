@@ -26,7 +26,9 @@
   function readProfile() {
     const firebaseUser = getFirebaseUser();
     const fallbackUser = window.user || {};
-    const email = firebaseUser?.email || fallbackUser.email || sessionStorage.getItem("TRUESKY_LOGIN_EMAIL") || "";
+    let storedEmail = "";
+    try { storedEmail = sessionStorage.getItem("TRUESKY_LOGIN_EMAIL") || ""; } catch (_) {}
+    const email = firebaseUser?.email || fallbackUser.email || storedEmail;
     const displayName = safeText(firebaseUser?.displayName || fallbackUser.display_name || fallbackUser.displayName || email, "User");
     const photoURL = normalizePhotoUrl(firebaseUser?.photoURL || fallbackUser.profile_image || fallbackUser.photoURL || FALLBACK_AVATAR);
     return { displayName, email, photoURL, uid: firebaseUser?.uid || fallbackUser.id || fallbackUser.uid || "" };
@@ -34,7 +36,7 @@
 
   function applyProfile(profile = readProfile()) {
     const { displayName, email, photoURL, uid } = profile;
-    document.querySelectorAll(".account-avatar, #user-info img").forEach((img) => {
+    document.querySelectorAll(".account-avatar").forEach((img) => {
       img.src = photoURL;
       img.alt = `${displayName} avatar`;
       img.referrerPolicy = "no-referrer";
@@ -42,20 +44,21 @@
         if (this.src !== new URL(FALLBACK_AVATAR, window.location.href).href) this.src = FALLBACK_AVATAR;
       };
     });
-    document.querySelectorAll(".account-display-name, #user-info span").forEach((el) => {
+    document.querySelectorAll(".account-display-name").forEach((el) => {
       el.textContent = displayName;
     });
     document.body.dataset.currentUser = displayName;
     if (uid) document.body.dataset.userId = String(uid);
+    else delete document.body.dataset.userId;
     window.currentUser = displayName;
     window.user = {
-      ...(window.user || {}),
+      ...(uid ? (window.user || {}) : {}),
       display_name: displayName,
       displayName,
       email,
       profile_image: photoURL,
       photoURL,
-      id: uid || window.user?.id || "local",
+      id: uid || "local",
     };
   }
 
@@ -63,7 +66,9 @@
 
   document.addEventListener("DOMContentLoaded", () => applyProfile());
   window.addEventListener("truesky-auth-changed", (event) => {
-    const user = event.detail?.user || getFirebaseUser();
+    const user = event.detail && Object.prototype.hasOwnProperty.call(event.detail, "user")
+      ? event.detail.user
+      : getFirebaseUser();
     applyProfile({
       displayName: safeText(user?.displayName || user?.email, "User"),
       email: user?.email || "",
@@ -84,7 +89,12 @@
             uid: user.uid || "",
           });
         } else {
-          applyProfile();
+          applyProfile({
+            displayName: "User",
+            email: "",
+            photoURL: FALLBACK_AVATAR,
+            uid: "",
+          });
         }
       });
     }

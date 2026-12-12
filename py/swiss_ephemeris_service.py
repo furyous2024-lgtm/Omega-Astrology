@@ -183,6 +183,15 @@ def julian_date_ayanamsa(jd_ut, reference_jd_tt):
     swe.set_sid_mode(swe.SIDM_USER, reference, 0.0)
     return signed_angle(swe.get_ayanamsa_ut(jd_ut))
 
+GALATIC_EQUATOR_0_SAG_NAME = 'Galatic Equator 0 SAG'
+GALATIC_EQUATOR_5_SAG_NAME = 'Galatic Equator 5 SAG'
+
+def galatic_equator_sag_ayanamsa(jd_ut, offset_degrees):
+    j2000 = swe.julday(2000, 1, 1, 12.0)
+    swe.set_sid_mode(swe.SIDM_GALCENT_0SAG)
+    base_j2000 = signed_angle(swe.get_ayanamsa_ut(j2000))
+    return true_sidereal_custom_ayanamsa(jd_ut, base_j2000 - offset_degrees)
+
 AYANAMSA_MODES = {
     'ayanamsa personalizado': ('Ayanamsa Personalizado', swe.SIDM_J2000),
     'fagan/bradley': ('Fagan/Bradley', swe.SIDM_FAGAN_BRADLEY),
@@ -277,6 +286,8 @@ def current_ayanamsa_values(now_jd=None, req=None):
     values[SHERATAN_NAME] = true_sidereal_custom_ayanamsa(now_jd, SHERATAN_J2000)
     values[MESARTHIM_NAME] = true_sidereal_custom_ayanamsa(now_jd, MESARTHIM_J2000)
     values[ASHWINI_NAME] = true_sidereal_custom_ayanamsa(now_jd, ASHWINI_J2000)
+    values[GALATIC_EQUATOR_0_SAG_NAME] = galatic_equator_sag_ayanamsa(now_jd, 0)
+    values[GALATIC_EQUATOR_5_SAG_NAME] = galatic_equator_sag_ayanamsa(now_jd, 5)
     values[CUSTOM_AYANAMSA_1_NAME] = true_sidereal_custom_ayanamsa(now_jd, parse_custom_ayanamsa(req))
     values[CUSTOM_AYANAMSA_2_NAME] = parse_custom_ayanamsa(req)
     values[CUSTOM_AYANAMSA_3_NAME] = parse_bounded_ayanamsa(req, ('customAyanamsaDegreesValue',))
@@ -535,6 +546,16 @@ def resolve_ayanamsa(req, jd):
             return true_sidereal_custom_ayanamsa(jd, MESARTHIM_J2000)
         if ayanamsa_name == ASHWINI_NAME.lower():
             return true_sidereal_custom_ayanamsa(jd, ASHWINI_J2000)
+        if ayanamsa_name in (
+            GALATIC_EQUATOR_0_SAG_NAME.lower(),
+            'galactic equator 0 sag',
+        ):
+            return galatic_equator_sag_ayanamsa(jd, 0)
+        if ayanamsa_name in (
+            GALATIC_EQUATOR_5_SAG_NAME.lower(),
+            'galactic equator 5 sag',
+        ):
+            return galatic_equator_sag_ayanamsa(jd, 5)
         if ayanamsa_name in (
             IAU_REAL_CONSTELLATIONS_KEY,
             IAU_REAL_CONSTELLATIONS_LEGACY_KEY,
