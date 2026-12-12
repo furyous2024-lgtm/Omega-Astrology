@@ -183,9 +183,6 @@ def julian_date_ayanamsa(jd_ut, reference_jd_tt):
     swe.set_sid_mode(swe.SIDM_USER, reference, 0.0)
     return signed_angle(swe.get_ayanamsa_ut(jd_ut))
 
-GALATIC_EQUATOR_0_SAG_NAME = 'Galatic Equator 0 SAG'
-GALATIC_EQUATOR_5_SAG_NAME = 'Galatic Equator 5 SAG'
-GALATIC_EQUATOR_640_SAG_NAME = 'Galatic Equator 6.40 SAG'
 GALACTIC_EQ_0_SAG_NAME = 'Galactic Eq. 0 Sag'
 GALACTIC_EQ_5_SAG_NAME = 'Galactic Eq. 5 Sag'
 GALACTIC_EQ_640_SAG_NAME = 'Galactic Eq. 6.40 Sag'
@@ -290,11 +287,6 @@ def current_ayanamsa_values(now_jd=None, req=None):
     values[SHERATAN_NAME] = true_sidereal_custom_ayanamsa(now_jd, SHERATAN_J2000)
     values[MESARTHIM_NAME] = true_sidereal_custom_ayanamsa(now_jd, MESARTHIM_J2000)
     values[ASHWINI_NAME] = true_sidereal_custom_ayanamsa(now_jd, ASHWINI_J2000)
-    swe.set_sid_mode(swe.SIDM_GALEQU_TRUE)
-    values[GALATIC_EQUATOR_0_SAG_NAME] = signed_angle(swe.get_ayanamsa_ut(now_jd))
-    values[GALATIC_EQUATOR_5_SAG_NAME] = galatic_equator_sag_ayanamsa(now_jd, 5)
-    swe.set_sid_mode(swe.SIDM_GALEQU_MULA)
-    values[GALATIC_EQUATOR_640_SAG_NAME] = signed_angle(swe.get_ayanamsa_ut(now_jd))
     swe.set_sid_mode(swe.SIDM_GALEQU_TRUE)
     values[GALACTIC_EQ_0_SAG_NAME] = signed_angle(swe.get_ayanamsa_ut(now_jd))
     values[GALACTIC_EQ_5_SAG_NAME] = galatic_equator_sag_ayanamsa(now_jd, 5)
@@ -558,23 +550,6 @@ def resolve_ayanamsa(req, jd):
             return true_sidereal_custom_ayanamsa(jd, MESARTHIM_J2000)
         if ayanamsa_name == ASHWINI_NAME.lower():
             return true_sidereal_custom_ayanamsa(jd, ASHWINI_J2000)
-        if ayanamsa_name in (
-            GALATIC_EQUATOR_0_SAG_NAME.lower(),
-            'galactic equator 0 sag',
-        ):
-            swe.set_sid_mode(swe.SIDM_GALEQU_TRUE)
-            return signed_angle(swe.get_ayanamsa_ut(jd))
-        if ayanamsa_name in (
-            GALATIC_EQUATOR_5_SAG_NAME.lower(),
-            'galactic equator 5 sag',
-        ):
-            return galatic_equator_sag_ayanamsa(jd, 5)
-        if ayanamsa_name in (
-            GALATIC_EQUATOR_640_SAG_NAME.lower(),
-            'galactic equator 6.40 sag',
-        ):
-            swe.set_sid_mode(swe.SIDM_GALEQU_MULA)
-            return signed_angle(swe.get_ayanamsa_ut(jd))
         if ayanamsa_name in (
             GALACTIC_EQ_0_SAG_NAME.lower(),
             'galactic eq. 0 sag',
